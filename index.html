@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liga Warhammer - Tabla de Puntuaciones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --ink: #1e293b;
+    --mute: #64748b;
+    --line: #dbe2ea;
+    --pri: #234776;
+    --sec: #3d5f90;
+    --tint: #edf2f8;
+    --acc: #e5a93b;
+    --ok-bg: #dcfce7;
+    --ok-tx: #166534;
+    --bad-bg: #fee2e2;
+    --bad-tx: #991b1b;
+    --warn-bg: #fef3c7;
+    --warn-tx: #92400e;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.45 'Roboto', system-ui, -apple-system, sans-serif;
+  }
+  h1, h2, h3, .kpi-val, .sheet-tab {
+    font-family: 'Montserrat', sans-serif;
+  }
+  .gs-topbar {
+    background: var(--pri);
+    color: #fff;
+    padding: 14px 24px;
+    border-bottom: 3px solid var(--sec);
+  }
+  .gs-top-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .gs-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .gs-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: #107c41;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 18px;
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,.25);
+    flex-shrink: 0;
+  }
+  .gs-topbar h1 {
+    margin: 0;
+    font-size: clamp(20px, 3vw, 26px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .gs-topbar p {
+    margin: 2px 0 0;
+    color: #cbd5e1;
+    font-size: 13px;
+  }
+  .gs-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 99px;
+    background: rgba(255,255,255,0.14);
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .chip i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fbbf24;
+  }
+  .chip.ok i { background: #4ade80; }
+  .chip.off i { background: #f87171; }
+  .btn {
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    transition: background .15s, border-color .15s;
+  }
+  .btn:hover { background: #f8fafc; border-color: #94a3b8; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.pri { background: var(--sec); border-color: var(--sec); color: #fff; }
+  .btn.pri:hover { background: var(--pri); }
+  .btn.acc { background: #107c41; border-color: #107c41; color: #fff; }
+  .btn.acc:hover { background: #0b5e30; }
+  .btn.ghost { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.28); color: #fff; }
+  .btn.ghost:hover { background: rgba(255,255,255,0.22); }
+  .wrap {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 20px 24px 84px;
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 700px) { .kpis { grid-template-columns: 1fr; } }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--sec);
+    border-radius: 8px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 3px rgba(15,23,42,.04);
+  }
+  .kpi-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--mute);
+  }
+  .kpi-val {
+    margin-top: 6px;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--pri);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sheet-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(15,23,42,.05);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .sheet-header {
+    background: var(--sec);
+    color: #fff;
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .sheet-header h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+  }
+  .sheet-body { padding: 16px; }
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  table.gs-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    background: #fff;
+  }
+  table.gs-table th {
+    background: var(--pri);
+    color: #fff;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    padding: 10px 10px;
+    border: 1px solid #355885;
+    text-align: center;
+    white-space: nowrap;
+  }
+  table.gs-table td {
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    text-align: center;
+    white-space: nowrap;
+  }
+  table.gs-table tbody tr:nth-child(even) {
+    background: var(--tint);
+  }
+  table.gs-table tbody tr:hover {
+    background: #e2e8f0;
+  }
+  td.left, th.left { text-align: left !important; }
+  td.bold { font-weight: 700; }
+  .pos-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    font-weight: 800;
+    font-size: 12px;
+    background: #e2e8f0;
+    color: var(--ink);
+  }
+  .pos-1 { background: #fef08a; color: #854d0e; border: 1px solid #eab308; }
+  .pos-2 { background: #e2e8f0; color: #334155; border: 1px solid #94a3b8; }
+  .pos-3 { background: #fed7aa; color: #9a3412; border: 1px solid #f97316; }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .pill.pos { background: var(--ok-bg); color: var(--ok-tx); }
+  .pill.neg { background: var(--bad-bg); color: var(--bad-tx); }
+  .pill.neu { background: #f1f5f9; color: var(--mute); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn-tx); }
+  .cell-input, .cell-select {
+    width: 100%;
+    min-width: 64px;
+    padding: 5px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    font: inherit;
+    font-size: 13px;
+    background: #fff;
+    color: var(--ink);
+  }
+  .cell-input:focus, .cell-select:focus {
+    outline: 2px solid var(--sec);
+    border-color: var(--sec);
+  }
+  .num-input {
+    width: 64px;
+    text-align: center;
+    font-weight: 700;
+  }
+  .draw-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 960px) { .draw-grid { grid-template-columns: 1fr; } }
+  .plist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    list-style: none;
+    padding: 0;
+    margin: 12px 0;
+  }
+  .pl {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #f8fafc;
+    font-size: 13px;
+  }
+  .pl.on {
+    background: #dbeafe;
+    border-color: var(--sec);
+    color: var(--pri);
+  }
+  .pl.out { opacity: .5; text-decoration: line-through; }
+  .pl label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .vs-card {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--tint);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+  .vs-card.rep { border-left: 4px solid #dc2626; }
+  .vs-card b { font-size: 14.5px; }
+  .vs-card b:last-of-type { text-align: right; }
+  .vs-card span { font-weight: 800; color: var(--mute); font-size: 12px; }
+  .gs-tabs-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #e2e8f0;
+    border-top: 1px solid #cbd5e1;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    z-index: 50;
+    height: 44px;
+    overflow-x: auto;
+  }
+  .sheet-tab {
+    height: 36px;
+    padding: 0 18px;
+    border: 1px solid transparent;
+    border-bottom: 0;
+    border-radius: 6px 6px 0 0;
+    background: transparent;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sheet-tab:hover { background: rgba(255,255,255,0.6); }
+  .sheet-tab.active {
+    background: #fff;
+    color: #107c41;
+    border-color: #cbd5e1;
+    box-shadow: 0 -2px 0 #107c41 inset;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .sync-box {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 12px;
+  }
+  .code-block {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 12px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    overflow-x: auto;
+    white-space: pre;
+    max-height: 240px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .mute { color: var(--mute); font-size: 13px; }
+  /* Modal Vista Screenshot de Ronda */
+  .shot-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.82);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-y: auto;
+  }
+  .shot-backdrop.open { display: flex; }
+  .shot-wrap {
+    width: 100%;
+    max-width: 780px;
+    margin: auto;
+  }
+  .shot-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    color: #fff;
+  }
+  .shot-card {
+    background: linear-gradient(145deg, #162e4d 0%, #234776 55%, #1a365d 100%);
+    color: #fff;
+    border-radius: 14px;
+    padding: 26px 28px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    border: 2px solid #e5a93b;
+  }
+  .shot-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    border-bottom: 2px solid rgba(229, 169, 59, 0.45);
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+  }
+  .shot-league {
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #fbbf24;
+    margin-bottom: 4px;
+  }
+  .shot-title {
+    margin: 0;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #fff;
+  }
+  .shot-date-badge {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .shot-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .shot-row {
+    display: grid;
+    grid-template-columns: 92px 1fr 68px 1fr;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.96);
+    color: #0f172a;
+    border-radius: 9px;
+    padding: 10px 14px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  }
+  .shot-mesa {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 12px;
+    text-transform: uppercase;
+    color: #234776;
+    background: #e2e8f0;
+    padding: 4px 8px;
+    border-radius: 6px;
+    text-align: center;
+  }
+  .shot-player {
+    display: flex;
+    flex-direction: column;
+  }
+  .shot-player.right {
+    text-align: right;
+  }
+  .shot-pname {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+  .shot-pfaction {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: #475569;
+    margin-top: 2px;
+  }
+  .shot-vs {
+    text-align: center;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 13px;
+    color: #b45309;
+    background: #fef3c7;
+    border: 1px solid #f59e0b;
+    padding: 4px 6px;
+    border-radius: 6px;
+  }
+  .shot-bye {
+    margin-top: 14px;
+    background: rgba(251, 191, 36, 0.16);
+    border: 1px dashed #fbbf24;
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    color: #fef3c7;
+  }
+  .shot-bye strong {
+    color: #fff;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+  }
+  @media (max-width: 640px) {
+    .shot-card { padding: 18px 16px; }
+    .shot-row { grid-template-columns: 1fr; text-align: center; gap: 6px; }
+    .shot-player.right { text-align: center; }
+  }
+  /* ---- Modo visor / editor ---- */
+  body.viewer .edit-only { display: none !important; }
+  body.viewer .cell-input, body.viewer .cell-select { pointer-events: none; background: transparent; border-color: transparent; appearance: none; -webkit-appearance: none; }
+  body.viewer [data-saveround], body.viewer [data-addmatch], body.viewer [data-delround], body.viewer [data-delmatch-r] { display: none !important; }
+</style>
+</head>
+<body>
+
+<script type="application/json" id="state">
+{
+  "name": "Liga Warhammer - Tabla de Puntuaciones",
+  "rev": 3,
+  "sheetId": "190ZRhGnK2Q5d3c078njpzYxgDUZRQpEqToIu3ek0z30",
+  "webhookUrl": "",
+  "rules": {
+    "win": 3,
+    "draw": 1,
+    "loss": 0,
+    "maxPaint": 10
+  },
+  "players": [
+    {
+      "id": "p01",
+      "name": "Pablo Abel",
+      "faction": "Death Guard",
+      "paid": "Pagado",
+      "list": "Sí",
+      "paint": 0,
+      "notes": "",
+      "active": true
+    },
+    {
+      "id": "p02",
+      "name": "Nico",
+      "faction": "Tyranids",
+      "paid": "Pagado",
+      "list": "Sí",
+      "paint": 0,
+      "notes": "",
+      "active": true
+    },
+    {
+      "id": "p03",
+      "name": "Maiden",
+      "faction": "Chaos Daemons",
+      "paid": "Pagado",
+      "list": "Sí",
+      "paint": 0,
+      "notes": "",
+      "active": true
+    },
+    {
+      "id": "p04",
+      "name": "Joaquin",
+      "faction": "Space Marines",
+      "paid": "Pagado",
+      "list": "Sí",
+      "paint": 0,
+      "notes": "",
+      "active": true
+    },
+    {
+      "id": "p05",
+      "name": "Nico Caruso",
+      "faction": "Blood Angels",
+      "paid": "Pagado",
+      "list": "Sí",
+      "paint": 0,
+      "notes": "",
+      "active": true
+    },
+    {
+      "id": "p06",
+      "name": "Leonardo Cutropia",
+      "faction": "Aeldari (Eldar)",
+      "paid": "Pagado",
+      "list": "Sí",
+      "paint": 0,
+      "notes": "",
+      "active": true
+    },
+    {
+      "id": "p07",
+      "name": "Jose",
+      "faction": "World Eaters",
+      "paid": "Pagado",
+      "list": "Sí",
+      "paint": 0,
+      "notes": "",
+      "active": true
+    },
+    {
+      "id": "p08",
+      "name": "Nahuel",
+      "faction": "Astra Militarum (Guardia Imperial)",
+      "paid": "Pagado",
+      "list": "Sí",
+      "paint": 0,
+      "notes": "",
+      "active": true
+    },
+    {
+      "id": "p09",
+      "name": "Pato",
+      "faction": "Blood Angels",
+      "paid": "Pagado",
+      "list": "Sí",
+      "paint": 0,
+      "notes": "",
+      "active": true
+    },
+    {
+      "id": "p10",
+      "name": "Agus",
+      "faction": "Adepta Sororitas (Sisters)",
+      "paid": "Pagado",
+      "list": "Sí",
+      "paint": 0,
+      "notes": "",
+      "active": true
+    },
+    {
+      "id": "p11",
+      "name": "Maximo Aravena",
+      "faction": "Space Marines",
+      "paid": "Pagado",
+      "list": "Sí",
+      "paint": 0,
+      "notes": "",
+      "active": true
+    },
+    {
+      "id": "p12",
+      "name": "Nacho Pietro",
+      "faction": "Orks",
+      "paid": "Pagado",
+      "list": "Sí",
+      "paint": 0,
+      "notes": "",
+      "active": true
+    },
+    {
+      "id": "p13",
+      "name": "Belu",
+      "faction": "Chaos Daemons (Nurgle)",
+      "paid": "Pagado",
+      "list": "Sí",
+      "paint": 0,
+      "notes": "",
+      "active": true
+    },
+    {
+      "id": "p14",
+      "name": "Cristian Ghisolfi",
+      "faction": "Tyranids",
+      "paid": "Pagado",
+      "list": "Sí",
+      "paint": 0,
+      "notes": "",
+      "active": true
+    },
+    {
+      "id": "p15",
+      "name": "Feli Torrecilla",
+      "faction": "Space Marines",
+      "paid": "Pagado",
+      "list": "Sí",
+      "paint": 0,
+      "notes": "",
+      "active": true
+    },
+    {
+      "id": "p16",
+      "name": "Mariano",
+      "faction": "Dark Angels",
+      "paid": "Pagado",
+      "list": "Sí",
+      "paint": 0,
+      "notes": "",
+      "active": true
+    },
+    {
+      "id": "p17",
+      "name": "Fran",
+      "faction": "Space Wolves",
+      "paid": "Pagado",
+      "list": "Sí",
+      "paint": 0,
+      "notes": "",
+      "active": true
+    }
+  ],
+  "present": [
+    "p01",
+    "p02",
+    "p03",
+    "p04",
+    "p05",
+    "p06",
+    "p07",
+    "p08",
+    "p09",
+    "p10",
+    "p11",
+    "p12",
+    "p13",
+    "p14",
+    "p15",
+    "p16",
+    "p17"
+  ],
+  "rounds": []
+}
+</script>
+
+<header class="gs-topbar">
+  <div class="gs-top-inner">
+    <div class="gs-title-wrap">
+      <div class="gs-icon">⊞</div>
+      <div>
+        <h1 id="title">Liga Warhammer - Tabla de Puntuaciones</h1>
+        <p id="sub">Cargando datos de la liga...</p>
+      </div>
+    </div>
+    <div class="gs-actions">
+      <button class="btn" type="button" id="btnShowCurrentRound" style="background:#e5a93b;border-color:#e5a93b;color:#1e293b;font-weight:800">📸 Mostrar Ronda</button>
+      <button class="btn ghost" type="button" id="btnLock">🔒 Editor</button>
+      <span class="chip" id="syncBadge"><i></i><span id="syncText">Sincronización local</span></span>
+      <button class="btn ghost edit-only" type="button" id="btnPull">↓ Traer de Google Sheet</button>
+      <button class="btn acc edit-only" type="button" id="btnPush">↑ Enviar a Google Sheet</button>
+      <a class="btn ghost edit-only" href="https://docs.google.com/spreadsheets/d/190ZRhGnK2Q5d3c078njpzYxgDUZRQpEqToIu3ek0z30/edit" target="_blank" rel="noopener">Abrir Sheet ↗</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="kpis">
+    <div class="kpi">
+      <div class="kpi-lbl">Jugadores Inscriptos</div>
+      <div class="kpi-val" id="kpiPlayers">17</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Partidas Jugadas</div>
+      <div class="kpi-val" id="kpiMatches">0</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Promedio PV / Partida</div>
+      <div class="kpi-val" id="kpiAvgPv">0.0</div>
+    </div>
+  </section>
+
+  <!-- PESTAÑA 1: TABLA DE POSICIONES -->
+  <section class="tab-panel active" id="panel-posiciones">
+    <div class="sheet-card">
+      <div class="sheet-header">
+        <h2>Tabla de Posiciones Oficial</h2>
+        <span style="font-size:12px;opacity:.9">Desempate: 1° Pts Totales · 2° Dif PV · 3° PV+ · 4° Pintura</span>
+      </div>
+      <div class="sheet-body" style="padding:0">
+        <div class="table-wrap" style="border:0;border-radius:0">
+          <table class="gs-table">
+            <thead>
+              <tr>
+                <th>Pos</th>
+                <th class="left">Jugador</th>
+                <th class="left">Facción / Ejército</th>
+                <th>PJ</th>
+                <th>V</th>
+                <th>E</th>
+                <th>D</th>
+                <th>PT</th>
+                <th>Pintura</th>
+                <th>Pts Totales</th>
+                <th>PV+</th>
+                <th>PV-</th>
+                <th>Dif PV</th>
+                <th>% Efect.</th>
+                <th title="Rivales activos con los que todavía no jugó">Sin Cruzar</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyPosiciones"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PESTAÑA 2: REGISTRO DE PARTIDAS Y SORTEO -->
+  <section class="tab-panel" id="panel-partidas">
+    <div class="sheet-card edit-only">
+      <div class="sheet-header">
+        <h2>Sorteador de Ronda (Evita repetir rivales)</h2>
+        <span class="mute" style="color:#e2e8f0" id="presCount"></span>
+      </div>
+      <div class="sheet-body">
+        <div class="draw-grid">
+          <div>
+            <div class="row" style="justify-content:space-between">
+              <strong>Presentes para la próxima ronda:</strong>
+              <div class="row">
+                <button class="btn" type="button" id="allBtn">Todos</button>
+                <button class="btn" type="button" id="noneBtn">Ninguno</button>
+                <button class="btn pri" type="button" id="drawBtn">Sortear Cruces</button>
+              </div>
+            </div>
+            <ul class="plist" id="plist"></ul>
+          </div>
+          <div id="draftBox">
+            <div style="padding:20px;border:1px dashed var(--line);border-radius:6px;text-align:center;color:var(--mute)">
+              Marcá los jugadores presentes y presioná <strong>Sortear Cruces</strong> para generar los enfrentamientos sin repetir rivales.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="roundsContainer"></div>
+  </section>
+
+  <!-- PESTAÑA 3: INSCRIPTOS Y REGLAS -->
+  <section class="tab-panel edit-only" id="panel-inscriptos">
+    <div class="sheet-card">
+      <div class="sheet-header">
+        <h2 id="inscriptosHeader">Padrón de Inscriptos (17 Jugadores)</h2>
+        <form class="row" id="addPlayerForm">
+          <input class="cell-input" id="newPlayerName" placeholder="Nombre del jugador" style="width:180px" required>
+          <input class="cell-input" id="newPlayerFaction" placeholder="Facción / Ejército" style="width:200px">
+          <button class="btn acc" type="submit">+ Agregar Jugador</button>
+        </form>
+      </div>
+      <div class="sheet-body" style="padding:0">
+        <div class="table-wrap" style="border:0;border-radius:0">
+          <table class="gs-table">
+            <thead>
+              <tr>
+                <th>N°</th>
+                <th class="left">Nombre del Jugador</th>
+                <th class="left">Facción / Ejército</th>
+                <th>Estado Pago</th>
+                <th>Lista Entregada</th>
+                <th>Pts Pintura</th>
+                <th class="left">Notas / Contacto</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyInscriptos"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-card">
+      <div class="sheet-header">
+        <h2>Parámetros de Puntuación</h2>
+      </div>
+      <div class="sheet-body">
+        <div class="row" style="gap:20px">
+          <div>
+            <label class="kpi-lbl" style="display:block;margin-bottom:4px">Victoria (V)</label>
+            <input type="number" class="cell-input num-input" id="ruleWin" value="3">
+          </div>
+          <div>
+            <label class="kpi-lbl" style="display:block;margin-bottom:4px">Empate (E)</label>
+            <input type="number" class="cell-input num-input" id="ruleDraw" value="1">
+          </div>
+          <div>
+            <label class="kpi-lbl" style="display:block;margin-bottom:4px">Derrota (D)</label>
+            <input type="number" class="cell-input num-input" id="ruleLoss" value="0">
+          </div>
+          <div>
+            <label class="kpi-lbl" style="display:block;margin-bottom:4px">Bonus Pintura Máx.</label>
+            <input type="number" class="cell-input num-input" id="rulePaint" value="10">
+          </div>
+          <div style="align-self:end">
+            <button class="btn pri" type="button" id="saveRulesBtn">Aplicar Reglas</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PESTAÑA 4: SINCRONIZACIÓN GOOGLE SHEETS -->
+  <section class="tab-panel edit-only" id="panel-sync">
+    <div class="sheet-card">
+      <div class="sheet-header">
+        <h2>Sincronización Bidireccional con Google Sheets</h2>
+      </div>
+      <div class="sheet-body">
+        <p style="margin-top:0">Este archivo HTML está sincronizado en estructura con tu hoja <strong>Liga Warhammer - Tabla de Puntuaciones</strong>. Para sincronizar cambios en tiempo real desde cualquier dispositivo sin servidores externos, pegá la URL de tu <strong>Apps Script Web App</strong>:</p>
+        
+        <div class="row" style="margin-bottom:16px">
+          <input class="cell-input" id="webhookInput" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1;min-width:280px">
+          <button class="btn pri" type="button" id="saveWebhookBtn">Guardar URL</button>
+          <button class="btn acc" type="button" id="testPullBtn">Probar Lectura (GET)</button>
+          <button class="btn" type="button" id="testPushBtn">Enviar Datos (POST)</button>
+        </div>
+        <p class="mute" id="syncMsg"></p>
+
+        <div class="sync-box">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px">
+            <strong>Código Google Apps Script (copiar y pegar en Extensiones → Apps Script de tu Google Sheet):</strong>
+            <button class="btn" type="button" id="copyScriptBtn">Copiar Código</button>
+          </div>
+          <pre class="code-block" id="appsScriptCode">function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sIns = ss.getSheetByName('Inscriptos y Reglas');
+  const sPar = ss.getSheetByName('Registro de Partidas');
+
+  const insData = sIns.getRange('A6:G30').getValues();
+  const players = [];
+  insData.forEach((r, idx) => {
+    if (r[1]) {
+      players.push({
+        id: 'p' + String(r[0] || (idx + 1)).padStart(2, '0'),
+        name: String(r[1]).trim(),
+        faction: String(r[2] || '').trim(),
+        paid: String(r[3] || 'Pendiente').trim(),
+        list: String(r[4] || 'Pendiente').trim(),
+        paint: Number(r[5]) || 0,
+        notes: String(r[6] || '').trim(),
+        active: true
+      });
+    }
+  });
+
+  const parData = sPar.getRange('A5:N100').getValues();
+  const roundsMap = {};
+  parData.forEach(r => {
+    if (!r[0] || !r[1]) return;
+    const rNum = Number(r[1]);
+    if (!roundsMap[rNum]) roundsMap[rNum] = { id: 'r' + rNum, num: rNum, date: '', bye: null, matches: [] };
+    const pA = players.find(p => p.name === String(r[4]).trim());
+    const pB = players.find(p => p.name === String(r[8]).trim());
+    roundsMap[rNum].matches.push({
+      code: String(r[0]),
+      table: String(r[2] || ''),
+      mission: String(r[3] || ''),
+      a: pA ? pA.id : '',
+      b: pB ? pB.id : '',
+      sa: r[5] === '' ? null : Number(r[5]),
+      sb: r[9] === '' ? null : Number(r[9]),
+      status: String(r[12] || 'Programada'),
+      notes: String(r[13] || '')
+    });
+  });
+
+  return ContentService.createTextOutput(JSON.stringify({
+    ok: true,
+    players: players,
+    rounds: Object.values(roundsMap)
+  })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const payload = JSON.parse(e.postData.contents);
+  // Clave de editor: la misma que usás en la página. Cambiala por la tuya.
+  const EDIT_TOKEN = 'PEGA_ACA_TU_CLAVE';
+  if (payload.token !== EDIT_TOKEN) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'unauthorized' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sIns = ss.getSheetByName('Inscriptos y Reglas');
+  const sPar = ss.getSheetByName('Registro de Partidas');
+
+  sIns.getRange('A6:G30').clearContent();
+  if (payload.players) {
+    payload.players.forEach((p, i) => {
+      const row = 6 + i;
+      sIns.getRange(row, 1, 1, 7).setValues([[i + 1, p.name, p.faction, p.paid, p.list, p.paint, p.notes]]);
+    });
+  }
+
+  sPar.getRange('A5:F100').clearContent();
+  sPar.getRange('I5:J100').clearContent();
+  sPar.getRange('M5:N100').clearContent();
+  if (payload.rounds) {
+    let row = 5;
+    const pMap = {};
+    (payload.players || []).forEach(p => pMap[p.id] = p.name);
+    payload.rounds.forEach(r => {
+      (r.matches || []).forEach(m => {
+        sPar.getRange(row, 1, 1, 6).setValues([[m.code, r.num, m.table, m.mission, pMap[m.a] || '', m.sa ?? '']]);
+        sPar.getRange(row, 9, 1, 2).setValues([[pMap[m.b] || '', m.sb ?? '']]);
+        sPar.getRange(row, 13, 1, 2).setValues([[m.status, m.notes || '']]);
+        row++;
+      });
+    });
+  }
+
+  return ContentService.createTextOutput(JSON.stringify({ ok: true }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+        </div>
+
+        <div class="sync-box">
+          <strong>Respaldo / Exportación JSON Manual</strong>
+          <textarea id="ioArea" style="width:100%;height:100px;margin:8px 0;font-family:monospace;font-size:12px"></textarea>
+          <div class="row">
+            <button class="btn" type="button" id="exportJsonBtn">Exportar JSON</button>
+            <button class="btn" type="button" id="importJsonBtn">Importar JSON</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="shot-backdrop" id="shotModal" role="dialog" aria-modal="true">
+  <div class="shot-wrap">
+    <div class="shot-toolbar">
+      <span style="font-size:13px;opacity:.9">Vista limpia lista para captura de pantalla (WhatsApp / Instagram)</span>
+      <div class="row">
+        <button class="btn ghost" type="button" id="btnToggleShotScore">Mostrar / Ocultar Puntos</button>
+        <button class="btn" type="button" id="btnCloseShot">✕ Cerrar</button>
+      </div>
+    </div>
+    <div class="shot-card" id="shotCardContent"></div>
+  </div>
+</div>
+
+<nav class="gs-tabs-bar" aria-label="Hojas del libro">
+  <button class="sheet-tab active" data-tab="posiciones">📊 Tabla de Posiciones</button>
+  <button class="sheet-tab" data-tab="partidas">⚔️ Registro de Partidas &amp; Sorteo</button>
+  <button class="sheet-tab edit-only" data-tab="inscriptos">📋 Inscriptos y Reglas</button>
+  <button class="sheet-tab edit-only" data-tab="sync">🔄 Sincronizar Google Sheet</button>
+</nav>
+
+<script>
+(async () => {
+  const LS_KEY = 'warhammer-liga-sheet-sync-v3';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const uid = () => 'id_' + Math.random().toString(36).slice(2, 9);
+  const pairKey = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+  const shuffle = arr => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  // ---- Control de acceso: solo el editor (con clave) puede modificar ----
+  const EDIT_HASH = '9244639b491d95d11a0a90f080d3afd98adc38286cbb1cb454b1cc9197161d35';
+  const TOKEN_KEY = 'warhammer-liga-edit-token';
+  const sha256 = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  let editToken = localStorage.getItem(TOKEN_KEY) || '';
+  let isEditor = false;
+  async function checkToken(t) { return !!t && await sha256(t) === EDIT_HASH; }
+  function applyMode() {
+    document.body.classList.toggle('viewer', !isEditor);
+    $('btnLock').textContent = isEditor ? '🔓 Salir de edición' : '🔒 Editor';
+    if (!isEditor) {
+      const active = document.querySelector('.sheet-tab.active');
+      if (active && active.classList.contains('edit-only')) switchTab('posiciones');
+    }
+  }
+
+  let S = JSON.parse($('state').textContent);
+  if (await checkToken(editToken)) {
+    isEditor = true;
+    try {
+      const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+      if (saved && saved.rev > S.rev) S = saved;
+    } catch (e) {}
+  } else {
+    editToken = '';
+  }
+
+  let present = new Set(S.present || S.players.filter(p => p.active !== false).map(p => p.id));
+  let draft = null;
+
+  const getPlayer = id => S.players.find(p => p.id === id);
+  const playerName = id => getPlayer(id)?.name || 'Por definir';
+
+  function setSyncStatus(cls, msg) {
+    $('syncBadge').className = 'chip ' + cls;
+    $('syncText').textContent = msg;
+  }
+
+  function saveLocal(autoPush = true) {
+    if (!isEditor) return;
+    S.present = [...present];
+    S.rev = (S.rev || 0) + 1;
+    try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {}
+    if (S.webhookUrl && autoPush) {
+      pushToGoogleSheet(true);
+    } else {
+      setSyncStatus(S.webhookUrl ? 'ok' : '', S.webhookUrl ? 'Guardado · Listo para sincronizar' : 'Guardado localmente');
+    }
+  }
+
+  async function pullFromGoogleSheet(silent = false) {
+    if (!S.webhookUrl) {
+      if (silent) return;
+      switchTab('sync');
+      $('syncMsg').textContent = 'Configurá primero la URL del Apps Script Web App para traer datos en vivo.';
+      return;
+    }
+    setSyncStatus('', 'Leyendo Google Sheet...');
+    try {
+      const res = await fetch(S.webhookUrl);
+      const data = await res.json();
+      if (!data.ok) throw new Error('Respuesta inválida');
+      if (Array.isArray(data.players) && data.players.length) S.players = data.players;
+      if (Array.isArray(data.rounds)) S.rounds = data.rounds;
+      present = new Set(S.players.filter(p => p.active !== false).map(p => p.id));
+      if (isEditor) saveLocal(false);
+      renderAll();
+      setSyncStatus('ok', 'Sincronizado desde Google Sheet');
+      $('syncMsg').textContent = 'Última lectura exitosa: ' + new Date().toLocaleTimeString();
+    } catch (err) {
+      setSyncStatus('off', 'Error al leer Sheet');
+      $('syncMsg').textContent = 'No se pudo conectar con la URL: ' + err.message;
+    }
+  }
+
+  async function pushToGoogleSheet(silent = false) {
+    if (!isEditor) return;
+    if (!S.webhookUrl) {
+      if (!silent) {
+        switchTab('sync');
+        $('syncMsg').textContent = 'Pegá la URL del Apps Script Web App para enviar los datos a tu Google Sheet.';
+      }
+      return;
+    }
+    setSyncStatus('', 'Enviando a Google Sheet...');
+    try {
+      await fetch(S.webhookUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...S, token: editToken })
+      });
+      setSyncStatus('ok', 'Sincronizado con Google Sheet');
+      $('syncMsg').textContent = 'Datos enviados a Google Sheets: ' + new Date().toLocaleTimeString();
+    } catch (err) {
+      setSyncStatus('off', 'Error al enviar');
+      $('syncMsg').textContent = 'Error al enviar datos: ' + err.message;
+    }
+  }
+
+  function computeStandings() {
+    const stats = {};
+    const activePlayers = S.players.filter(p => p.active !== false);
+    const rules = S.rules || { win: 3, draw: 1, loss: 0, maxPaint: 10 };
+    const playedPairs = {};
+
+    for (const p of S.players) {
+      stats[p.id] = {
+        ...p,
+        pj: 0, v: 0, e: 0, d: 0,
+        pt: 0,
+        paint: Number(p.paint) || 0,
+        totalPts: Number(p.paint) || 0,
+        pvPlus: 0, pvMinus: 0, difPv: 0, eff: 0
+      };
+    }
+
+    let finishedMatches = 0;
+    let totalPvSum = 0;
+
+    for (const r of S.rounds) {
+      for (const m of (r.matches || [])) {
+        if (m.a && m.b) {
+          playedPairs[pairKey(m.a, m.b)] = (playedPairs[pairKey(m.a, m.b)] || 0) + 1;
+        }
+        if (m.status !== 'Finalizada' || m.sa == null || m.sb == null) continue;
+        const A = stats[m.a], B = stats[m.b];
+        if (!A || !B) continue;
+
+        finishedMatches++;
+        totalPvSum += (Number(m.sa) + Number(m.sb)) / 2;
+
+        A.pj++; B.pj++;
+        A.pvPlus += Number(m.sa); A.pvMinus += Number(m.sb);
+        B.pvPlus += Number(m.sb); B.pvMinus += Number(m.sa);
+
+        if (m.sa > m.sb) {
+          A.v++; B.d++;
+          A.pt += Number(rules.win); B.pt += Number(rules.loss);
+        } else if (m.sa < m.sb) {
+          B.v++; A.d++;
+          B.pt += Number(rules.win); A.pt += Number(rules.loss);
+        } else {
+          A.e++; B.e++;
+          A.pt += Number(rules.draw); B.pt += Number(rules.draw);
+        }
+      }
+    }
+
+    const rows = Object.values(stats).map(s => {
+      s.totalPts = s.pt + s.paint;
+      s.difPv = s.pvPlus - s.pvMinus;
+      s.eff = s.pj > 0 ? (s.v / s.pj) * 100 : 0;
+      s.unplayed = activePlayers.filter(o => o.id !== s.id && !playedPairs[pairKey(s.id, o.id)]).length;
+      return s;
+    });
+
+    rows.sort((a, b) =>
+      b.totalPts - a.totalPts ||
+      b.difPv - a.difPv ||
+      b.pvPlus - a.pvPlus ||
+      b.paint - a.paint ||
+      a.name.localeCompare(b.name)
+    );
+
+    return {
+      rows,
+      finishedMatches,
+      avgPv: finishedMatches > 0 ? (totalPvSum / finishedMatches).toFixed(1) : '0.0',
+      playedPairs
+    };
+  }
+
+  function renderPosiciones() {
+    const { rows, finishedMatches, avgPv } = computeStandings();
+    const activeCount = S.players.filter(p => p.active !== false).length;
+
+    $('kpiPlayers').textContent = activeCount;
+    $('kpiMatches').textContent = finishedMatches;
+    $('kpiAvgPv').textContent = avgPv;
+    $('sub').textContent = `${activeCount} inscriptos · ${S.rounds.length} rondas · ${finishedMatches} partidas finalizadas`;
+
+    $('tbodyPosiciones').innerHTML = rows.map((r, i) => {
+      const hasActivity = r.pj > 0 || r.totalPts > 0;
+      const posCls = hasActivity ? (i === 0 ? 'pos-1' : i === 1 ? 'pos-2' : i === 2 ? 'pos-3' : '') : '';
+      const difCls = r.difPv > 0 ? 'pos' : r.difPv < 0 ? 'neg' : 'neu';
+      const difStr = (r.difPv > 0 ? '+' : '') + r.difPv;
+      return `<tr style="${r.active === false ? 'opacity:.55' : ''}">
+        <td><span class="pos-badge ${posCls}">${i + 1}</span></td>
+        <td class="left bold">${esc(r.name)}</td>
+        <td class="left">${esc(r.faction || '-')}</td>
+        <td>${r.pj}</td>
+        <td>${r.v}</td>
+        <td>${r.e}</td>
+        <td>${r.d}</td>
+        <td class="bold">${r.pt}</td>
+        <td>${r.paint}</td>
+        <td class="bold" style="color:var(--pri);font-size:14.5px">${r.totalPts}</td>
+        <td>${r.pvPlus}</td>
+        <td>${r.pvMinus}</td>
+        <td><span class="pill ${difCls}">${difStr}</span></td>
+        <td>${r.eff.toFixed(1)}%</td>
+        <td>${r.active === false ? '-' : r.unplayed}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function solvePairs(ids, cnt, limit) {
+    let best = null, bestCost = Infinity, nodes = 0;
+    (function rec(left, acc, cost) {
+      if (cost >= bestCost || nodes++ > limit) return;
+      if (!left.length) { best = acc.slice(); bestCost = cost; return; }
+      const a = left[0], others = left.slice(1);
+      const opts = shuffle(others).sort((x, y) => (cnt[pairKey(a, x)] || 0) - (cnt[pairKey(a, y)] || 0));
+      for (const b of opts) {
+        const c = cnt[pairKey(a, b)] || 0;
+        acc.push([a, b]);
+        rec(others.filter(x => x !== b), acc, cost + c * c);
+        acc.pop();
+        if (bestCost === 0) return;
+      }
+    })(shuffle(ids), [], 0);
+    return { pairs: best, cost: bestCost };
+  }
+
+  function runDraw() {
+    const ids = [...present].filter(id => getPlayer(id) && getPlayer(id).active !== false);
+    if (ids.length < 2) return;
+    const { playedPairs } = computeStandings();
+    const byes = {};
+    S.rounds.forEach(r => { if (r.bye) byes[r.bye] = (byes[r.bye] || 0) + 1; });
+
+    let res, bye = null;
+    if (ids.length % 2 === 1) {
+      const minBye = Math.min(...ids.map(id => byes[id] || 0));
+      const cands = shuffle(ids.filter(id => (byes[id] || 0) === minBye));
+      res = { cost: Infinity };
+      for (const c of cands) {
+        const r = solvePairs(ids.filter(id => id !== c), playedPairs, 80000);
+        if (r.cost < res.cost) { res = r; bye = c; }
+        if (r.cost === 0) break;
+      }
+    } else {
+      res = solvePairs(ids, playedPairs, 150000);
+    }
+    draft = { pairs: res.pairs, bye, cnt: playedPairs };
+    renderDraft();
+  }
+
+  function renderDraft() {
+    const box = $('draftBox');
+    if (!draft) {
+      box.innerHTML = `<div style="padding:20px;border:1px dashed var(--line);border-radius:6px;text-align:center;color:var(--mute)">
+        Marcá los jugadores presentes y presioná <strong>Sortear Cruces</strong> para generar los enfrentamientos sin repetir rivales.
+      </div>`;
+      return;
+    }
+    const nextNum = S.rounds.length + 1;
+    const reps = draft.pairs.filter(([a, b]) => draft.cnt[pairKey(a, b)]);
+    box.innerHTML = `
+      <div style="border:1px solid var(--sec);border-radius:8px;padding:14px;background:#fff">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <strong style="color:var(--pri);font-size:15px">Propuesta Ronda ${nextNum}</strong>
+          ${reps.length ? `<span class="pill warn">${reps.length} cruce(s) repetido(s)</span>` : `<span class="pill pos">Sin cruces repetidos</span>`}
+        </div>
+        ${draft.pairs.map(([a, b], idx) => {
+          const c = draft.cnt[pairKey(a, b)] || 0;
+          return `<div class="vs-card ${c ? 'rep' : ''}">
+            <b>Mesa ${idx + 1} · ${esc(playerName(a))}</b>
+            <span>VS</span>
+            <b>${esc(playerName(b))}</b>
+          </div>`;
+        }).join('')}
+        <div class="row" style="margin:8px 0 10px">
+          <span class="mute">Libre (Bye):</span>
+          <select class="cell-select" id="draftByeSelect" style="width:190px">
+            <option value="">-- Ninguno --</option>
+            ${S.players.filter(p => p.active !== false).map(p => `<option value="${p.id}" ${p.id === draft.bye ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="row" style="justify-content:flex-end;margin-top:10px">
+          <button class="btn" type="button" id="btnPreviewDraft">📸 Vista Captura</button>
+          <button class="btn" type="button" id="btnRedraw">Volver a sortear</button>
+          <button class="btn acc" type="button" id="btnConfirmDraw">Confirmar Ronda ${nextNum}</button>
+        </div>
+      </div>`;
+  }
+
+  function renderPartidas() {
+    const activePlayers = S.players.filter(p => p.active !== false);
+    $('plist').innerHTML = activePlayers.map(p => {
+      const on = present.has(p.id);
+      return `<li class="pl ${on ? 'on' : ''}">
+        <label><input type="checkbox" data-pres="${p.id}" ${on ? 'checked' : ''}>${esc(p.name)}</label>
+      </li>`;
+    }).join('');
+
+    const n = [...present].filter(id => getPlayer(id)?.active !== false).length;
+    $('presCount').textContent = `${n} presentes${n % 2 ? ' (1 queda libre)' : ''}`;
+    $('drawBtn').disabled = n < 2;
+
+    if (!S.rounds.length) {
+      $('roundsContainer').innerHTML = `<div class="sheet-card">
+        <div class="sheet-body" style="text-align:center;padding:28px;color:var(--mute)">
+          Todavía no hay rondas registradas. Marcá los jugadores presentes arriba y presioná <strong>Sortear Cruces</strong> para crear la Ronda 1.
+        </div>
+      </div>`;
+      return;
+    }
+
+    const rules = S.rules || { win: 3, draw: 1, loss: 0 };
+    const playerOpts = (selectedId) => `<option value="">-- Seleccionar --</option>` +
+      activePlayers.map(p => `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+
+    $('roundsContainer').innerHTML = S.rounds.slice().reverse().map((r) => {
+      const ri = S.rounds.indexOf(r);
+      const byeOpts = `<option value="">-- Ninguno --</option>` +
+        activePlayers.map(p => `<option value="${p.id}" ${p.id === r.bye ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+      return `<div class="sheet-card">
+        <div class="sheet-header">
+          <div class="row" style="gap:10px">
+            <h2>Ronda ${r.num}</h2>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600">
+              Fecha:
+              <input class="cell-input" style="width:110px;padding:3px 7px;font-size:12.5px" data-rdate="${ri}" value="${esc(r.date)}">
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600">
+              Libre (Bye):
+              <select class="cell-select" style="width:165px;padding:3px 7px;font-size:12.5px" data-rbye="${ri}">${byeOpts}</select>
+            </label>
+          </div>
+          <div class="row">
+            <button class="btn" type="button" style="background:#e5a93b;border-color:#e5a93b;color:#1e293b;font-weight:700" data-showround="${ri}">📸 Mostrar Ronda</button>
+            <button class="btn ghost" type="button" data-addmatch="${ri}">+ Agregar Mesa</button>
+            <button class="btn acc" type="button" data-saveround="${ri}">Guardar Cambios Ronda ${r.num}</button>
+            <button class="btn ghost" type="button" data-delround="${ri}" title="Eliminar ronda completa">🗑️</button>
+          </div>
+        </div>
+        <div class="sheet-body" style="padding:0">
+          <div class="table-wrap" style="border:0;border-radius:0">
+            <table class="gs-table">
+              <thead>
+                <tr>
+                  <th>Partida</th>
+                  <th>Mesa</th>
+                  <th class="left">Misión / Escenario</th>
+                  <th class="left">Jugador 1</th>
+                  <th>PV J1</th>
+                  <th>PT J1</th>
+                  <th class="left">Jugador 2</th>
+                  <th>PV J2</th>
+                  <th>PT J2</th>
+                  <th>Estado</th>
+                  <th class="left">Notas</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                ${(r.matches || []).map((m, mi) => {
+                  let pt1 = '-', pt2 = '-';
+                  if (m.status === 'Finalizada' && m.sa != null && m.sb != null) {
+                    if (m.sa > m.sb) { pt1 = rules.win; pt2 = rules.loss; }
+                    else if (m.sa < m.sb) { pt1 = rules.loss; pt2 = rules.win; }
+                    else { pt1 = rules.draw; pt2 = rules.draw; }
+                  }
+                  return `<tr>
+                    <td class="bold">${esc(m.code)}</td>
+                    <td><input class="cell-input" style="width:78px" data-r="${ri}" data-m="${mi}" data-f="table" value="${esc(m.table)}"></td>
+                    <td><input class="cell-input" style="width:140px" data-r="${ri}" data-m="${mi}" data-f="mission" value="${esc(m.mission)}"></td>
+                    <td><select class="cell-select" data-r="${ri}" data-m="${mi}" data-f="a">${playerOpts(m.a)}</select></td>
+                    <td><input type="number" class="cell-input num-input" data-r="${ri}" data-m="${mi}" data-f="sa" value="${m.sa ?? ''}"></td>
+                    <td class="bold">${pt1}</td>
+                    <td><select class="cell-select" data-r="${ri}" data-m="${mi}" data-f="b">${playerOpts(m.b)}</select></td>
+                    <td><input type="number" class="cell-input num-input" data-r="${ri}" data-m="${mi}" data-f="sb" value="${m.sb ?? ''}"></td>
+                    <td class="bold">${pt2}</td>
+                    <td>
+                      <select class="cell-select" data-r="${ri}" data-m="${mi}" data-f="status">
+                        <option value="Programada" ${m.status === 'Programada' ? 'selected' : ''}>Programada</option>
+                        <option value="Finalizada" ${m.status === 'Finalizada' ? 'selected' : ''}>Finalizada</option>
+                      </select>
+                    </td>
+                    <td><input class="cell-input" style="width:160px" data-r="${ri}" data-m="${mi}" data-f="notes" value="${esc(m.notes)}"></td>
+                    <td><button class="btn" type="button" style="padding:0 8px;min-height:30px" data-delmatch-r="${ri}" data-delmatch-m="${mi}" title="Quitar mesa">✕</button></td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderInscriptos() {
+    const activeCount = S.players.filter(p => p.active !== false).length;
+    $('inscriptosHeader').textContent = `Padrón de Inscriptos (${activeCount} Jugadores)`;
+
+    $('tbodyInscriptos').innerHTML = S.players.map((p, idx) => `
+      <tr style="${p.active === false ? 'opacity:.5' : ''}">
+        <td class="bold">${idx + 1}</td>
+        <td><input class="cell-input" data-pidx="${idx}" data-pf="name" value="${esc(p.name)}"></td>
+        <td><input class="cell-input" data-pidx="${idx}" data-pf="faction" value="${esc(p.faction)}"></td>
+        <td>
+          <select class="cell-select" data-pidx="${idx}" data-pf="paid">
+            <option value="Pagado" ${p.paid === 'Pagado' ? 'selected' : ''}>Pagado</option>
+            <option value="Pendiente" ${p.paid === 'Pendiente' ? 'selected' : ''}>Pendiente</option>
+          </select>
+        </td>
+        <td>
+          <select class="cell-select" data-pidx="${idx}" data-pf="list">
+            <option value="Sí" ${p.list === 'Sí' ? 'selected' : ''}>Sí</option>
+            <option value="Pendiente" ${p.list === 'Pendiente' ? 'selected' : ''}>Pendiente</option>
+            <option value="No" ${p.list === 'No' ? 'selected' : ''}>No</option>
+          </select>
+        </td>
+        <td><input type="number" class="cell-input num-input" data-pidx="${idx}" data-pf="paint" value="${p.paint ?? 0}"></td>
+        <td><input class="cell-input" data-pidx="${idx}" data-pf="notes" value="${esc(p.notes)}"></td>
+        <td>
+          <button class="btn" type="button" data-togglep="${idx}">${p.active === false ? 'Reincorporar' : 'Retirar'}</button>
+        </td>
+      </tr>
+    `).join('');
+
+    $('ruleWin').value = S.rules?.win ?? 3;
+    $('ruleDraw').value = S.rules?.draw ?? 1;
+    $('ruleLoss').value = S.rules?.loss ?? 0;
+    $('rulePaint').value = S.rules?.maxPaint ?? 10;
+    $('webhookInput').value = S.webhookUrl || '';
+  }
+
+  function renderAll() {
+    renderPosiciones();
+    renderPartidas();
+    renderDraft();
+    renderInscriptos();
+  }
+
+  function switchTab(tabName) {
+    document.querySelectorAll('.sheet-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabName));
+  }
+
+  document.querySelector('.gs-tabs-bar').addEventListener('click', e => {
+    const btn = e.target.closest('.sheet-tab');
+    if (btn) switchTab(btn.dataset.tab);
+  });
+
+  $('plist').addEventListener('change', e => {
+    const id = e.target.dataset.pres;
+    if (!id) return;
+    e.target.checked ? present.add(id) : present.delete(id);
+    draft = null;
+    renderPartidas();
+    renderDraft();
+  });
+  $('allBtn').onclick = () => { S.players.forEach(p => p.active !== false && present.add(p.id)); draft = null; renderPartidas(); renderDraft(); };
+  $('noneBtn').onclick = () => { present.clear(); draft = null; renderPartidas(); renderDraft(); };
+  $('drawBtn').onclick = runDraw;
+
+  $('draftBox').addEventListener('change', e => {
+    if (e.target.id === 'draftByeSelect' && draft) {
+      draft.bye = e.target.value || null;
+    }
+  });
+
+  $('draftBox').addEventListener('click', e => {
+    if (e.target.id === 'btnPreviewDraft' && draft) {
+      const nextNum = S.rounds.length + 1;
+      openRoundShot({
+        num: nextNum,
+        date: new Date().toLocaleDateString('es-AR'),
+        bye: draft.bye,
+        matches: draft.pairs.map(([a, b], idx) => ({ table: `Mesa ${idx + 1}`, a, b, sa: null, sb: null }))
+      });
+    }
+    if (e.target.id === 'btnRedraw') runDraw();
+    if (e.target.id === 'btnConfirmDraw' && draft) {
+      const nextNum = S.rounds.length + 1;
+      const missions = ['Take and Hold', 'Priority Targets', 'Scorched Earth', 'Vital Ground', 'The Ritual', 'Purge the Foe', 'Supply Drop', 'Sites of Power', 'Hidden Supplies', 'Linchpin'];
+      S.rounds.push({
+        id: uid(),
+        num: nextNum,
+        date: new Date().toLocaleDateString('es-AR'),
+        bye: draft.bye,
+        matches: draft.pairs.map(([a, b], idx) => ({
+          code: `R${nextNum}-${String(idx + 1).padStart(2, '0')}`,
+          table: `Mesa ${idx + 1}`,
+          mission: missions[idx % missions.length],
+          a, b, sa: null, sb: null,
+          status: 'Programada',
+          notes: ''
+        }))
+      });
+      draft = null;
+      saveLocal();
+      renderAll();
+    }
+  });
+
+  function syncRoundInputs(ri) {
+    const dateEl = document.querySelector(`[data-rdate="${ri}"]`);
+    if (dateEl) S.rounds[ri].date = dateEl.value.trim();
+    const byeEl = document.querySelector(`[data-rbye="${ri}"]`);
+    if (byeEl) S.rounds[ri].bye = byeEl.value || null;
+    document.querySelectorAll(`[data-r="${ri}"]`).forEach(el => {
+      const mi = Number(el.dataset.m);
+      const f = el.dataset.f;
+      let val = el.value;
+      if (f === 'sa' || f === 'sb') {
+        val = val === '' ? null : Math.max(0, Number(val));
+      }
+      S.rounds[ri].matches[mi][f] = val;
+      const m = S.rounds[ri].matches[mi];
+      if ((f === 'sa' || f === 'sb') && m.sa != null && m.sb != null && m.status === 'Programada') {
+        m.status = 'Finalizada';
+      }
+    });
+  }
+
+  $('roundsContainer').addEventListener('change', e => {
+    const rdate = e.target.dataset.rdate;
+    if (rdate != null) {
+      S.rounds[Number(rdate)].date = e.target.value.trim();
+      saveLocal();
+    }
+    const rbye = e.target.dataset.rbye;
+    if (rbye != null) {
+      S.rounds[Number(rbye)].bye = e.target.value || null;
+      saveLocal();
+      renderPartidas();
+    }
+  });
+
+  $('roundsContainer').addEventListener('click', e => {
+    const btnShow = e.target.closest('[data-showround]');
+    if (btnShow) {
+      const ri = Number(btnShow.dataset.showround);
+      syncRoundInputs(ri);
+      openRoundShot(S.rounds[ri]);
+    }
+    const riSave = e.target.dataset.saveround;
+    if (riSave != null) {
+      syncRoundInputs(Number(riSave));
+      saveLocal();
+      renderAll();
+    }
+    const riAdd = e.target.dataset.addmatch;
+    if (riAdd != null) {
+      const ri = Number(riAdd);
+      syncRoundInputs(ri);
+      const r = S.rounds[ri];
+      const nextM = r.matches.length + 1;
+      r.matches.push({
+        code: `R${r.num}-${String(nextM).padStart(2, '0')}`,
+        table: `Mesa ${nextM}`,
+        mission: 'Take and Hold',
+        a: '', b: '', sa: null, sb: null,
+        status: 'Programada', notes: ''
+      });
+      saveLocal();
+      renderPartidas();
+    }
+    const delM = e.target.dataset.delmatchM;
+    if (delM != null) {
+      const ri = Number(e.target.dataset.delmatchR);
+      const mi = Number(delM);
+      syncRoundInputs(ri);
+      S.rounds[ri].matches.splice(mi, 1);
+      saveLocal();
+      renderAll();
+    }
+    const riDel = e.target.dataset.delround;
+    if (riDel != null) {
+      const ri = Number(riDel);
+      if (confirm(`¿Eliminar toda la Ronda ${S.rounds[ri].num}?`)) {
+        S.rounds.splice(ri, 1);
+        S.rounds.forEach((r, idx) => r.num = idx + 1);
+        saveLocal();
+        renderAll();
+      }
+    }
+  });
+
+  $('tbodyInscriptos').addEventListener('change', e => {
+    const idx = e.target.dataset.pidx;
+    const pf = e.target.dataset.pf;
+    if (idx == null || !pf) return;
+    let val = e.target.value;
+    if (pf === 'paint') val = Math.max(0, Number(val) || 0);
+    S.players[Number(idx)][pf] = val;
+    saveLocal();
+    renderPosiciones();
+  });
+
+  $('tbodyInscriptos').addEventListener('click', e => {
+    const idx = e.target.dataset.togglep;
+    if (idx == null) return;
+    const p = S.players[Number(idx)];
+    p.active = p.active === false ? true : false;
+    if (p.active) present.add(p.id); else present.delete(p.id);
+    saveLocal();
+    renderAll();
+  });
+
+  $('addPlayerForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('newPlayerName').value.trim();
+    if (!name) return;
+    const faction = $('newPlayerFaction').value.trim() || 'Sin especificar';
+    const id = uid();
+    S.players.push({ id, name, faction, paid: 'Pendiente', list: 'Pendiente', paint: 0, notes: '', active: true });
+    present.add(id);
+    $('newPlayerName').value = '';
+    $('newPlayerFaction').value = '';
+    saveLocal();
+    renderAll();
+  });
+
+  $('saveRulesBtn').onclick = () => {
+    S.rules = {
+      win: Number($('ruleWin').value) || 0,
+      draw: Number($('ruleDraw').value) || 0,
+      loss: Number($('ruleLoss').value) || 0,
+      maxPaint: Number($('rulePaint').value) || 10
+    };
+    saveLocal();
+    renderAll();
+  };
+
+  $('btnPull').onclick = () => pullFromGoogleSheet();
+  $('btnPush').onclick = () => pushToGoogleSheet(false);
+  $('testPullBtn').onclick = () => pullFromGoogleSheet();
+  $('testPushBtn').onclick = () => pushToGoogleSheet(false);
+
+  $('saveWebhookBtn').onclick = () => {
+    S.webhookUrl = $('webhookInput').value.trim();
+    saveLocal(false);
+    $('syncMsg').textContent = S.webhookUrl ? 'URL guardada correctamente.' : 'URL eliminada.';
+  };
+
+  $('copyScriptBtn').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('appsScriptCode').textContent);
+      $('syncMsg').textContent = 'Código Apps Script copiado al portapapeles.';
+    } catch (e) {}
+  };
+
+  $('exportJsonBtn').onclick = () => {
+    $('ioArea').value = JSON.stringify(S, null, 2);
+  };
+  $('importJsonBtn').onclick = () => {
+    try {
+      const parsed = JSON.parse($('ioArea').value);
+      if (!Array.isArray(parsed.players)) throw new Error();
+      S = parsed;
+      present = new Set(S.present || S.players.filter(p => p.active !== false).map(p => p.id));
+      saveLocal(false);
+      renderAll();
+      $('syncMsg').textContent = 'JSON importado correctamente.';
+    } catch (e) {
+      $('syncMsg').textContent = 'JSON inválido.';
+    }
+  };
+
+  let shotTarget = null;
+  let shotShowScores = true;
+
+  function openRoundShot(roundObj) {
+    shotTarget = roundObj;
+    renderRoundShot();
+    $('shotModal').classList.add('open');
+  }
+
+  function renderRoundShot() {
+    if (!shotTarget) return;
+    const r = shotTarget;
+    const playerFaction = id => getPlayer(id)?.faction || '';
+    const byePlayer = r.bye ? getPlayer(r.bye) : null;
+
+    $('shotCardContent').innerHTML = `
+      <div class="shot-head">
+        <div>
+          <div class="shot-league">LIGA WARHAMMER 40,000</div>
+          <h2 class="shot-title">RONDA ${esc(r.num)} · ENFRENTAMIENTOS</h2>
+        </div>
+        <div class="shot-date-badge">📅 ${esc(r.date || 'Fecha a confirmar')}</div>
+      </div>
+      <div class="shot-list">
+        ${(r.matches || []).map((m, idx) => {
+          const hasScore = shotShowScores && m.sa != null && m.sb != null;
+          const centerTxt = hasScore ? `${m.sa} - ${m.sb}` : 'VS';
+          return `<div class="shot-row">
+            <div class="shot-mesa">${esc(m.table || ('Mesa ' + (idx + 1)))}</div>
+            <div class="shot-player">
+              <span class="shot-pname">${esc(playerName(m.a))}</span>
+              <span class="shot-pfaction">${esc(playerFaction(m.a))}</span>
+            </div>
+            <div class="shot-vs">${centerTxt}</div>
+            <div class="shot-player right">
+              <span class="shot-pname">${esc(playerName(m.b))}</span>
+              <span class="shot-pfaction">${esc(playerFaction(m.b))}</span>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+      ${byePlayer ? `
+        <div class="shot-bye">
+          <span>🛡️ Fecha Libre (Bye):</span>
+          <strong>${esc(byePlayer.name)} <span style="font-weight:400;font-size:12.5px;opacity:.85">(${esc(byePlayer.faction || '')})</span></strong>
+        </div>` : ''}
+    `;
+  }
+
+  $('btnShowCurrentRound').onclick = () => {
+    if (S.rounds.length) {
+      syncRoundInputs(S.rounds.length - 1);
+      openRoundShot(S.rounds[S.rounds.length - 1]);
+    } else if (draft) {
+      openRoundShot({
+        num: 1,
+        date: new Date().toLocaleDateString('es-AR'),
+        bye: draft.bye,
+        matches: draft.pairs.map(([a, b], idx) => ({ table: `Mesa ${idx + 1}`, a, b, sa: null, sb: null }))
+      });
+    } else {
+      switchTab('partidas');
+      alert('Todavía no hay ninguna ronda creada. Sorteá y confirmá la Ronda 1 para mostrarla.');
+    }
+  };
+
+  $('btnCloseShot').onclick = () => $('shotModal').classList.remove('open');
+  $('shotModal').addEventListener('click', e => {
+    if (e.target.id === 'shotModal') $('shotModal').classList.remove('open');
+  });
+  $('btnToggleShotScore').onclick = () => {
+    shotShowScores = !shotShowScores;
+    renderRoundShot();
+  };
+
+  $('btnLock').onclick = async () => {
+    if (isEditor) {
+      isEditor = false; editToken = '';
+      localStorage.removeItem(TOKEN_KEY);
+      applyMode();
+      return;
+    }
+    const t = prompt('Clave de editor:');
+    if (!t) return;
+    if (await checkToken(t)) {
+      isEditor = true; editToken = t;
+      localStorage.setItem(TOKEN_KEY, t);
+      applyMode();
+    } else {
+      alert('Clave incorrecta.');
+    }
+  };
+
+  applyMode();
+  renderAll();
+  if (!isEditor && S.webhookUrl) pullFromGoogleSheet(true);
+})();
+</script>
+</body>
+</html>
