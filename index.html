@@ -130,7 +130,7 @@
   .wrap {
     max-width: 1360px;
     margin: 0 auto;
-    padding: 20px 24px 84px;
+    padding: 20px 24px 32px;
   }
   .kpis {
     display: grid;
@@ -325,18 +325,15 @@
   .vs-card b:last-of-type { text-align: right; }
   .vs-card span { font-weight: 800; color: var(--mute); font-size: 12px; }
   .gs-tabs-bar {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
+    position: sticky;
+    top: 0;
     background: #e2e8f0;
-    border-top: 1px solid #cbd5e1;
-    padding: 0 24px;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 6px 24px 0;
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     gap: 4px;
     z-index: 50;
-    height: 44px;
     overflow-x: auto;
   }
   .sheet-tab {
@@ -358,9 +355,9 @@
   .sheet-tab:hover { background: rgba(255,255,255,0.6); }
   .sheet-tab.active {
     background: #fff;
-    color: #107c41;
+    color: var(--pri);
     border-color: #cbd5e1;
-    box-shadow: 0 -2px 0 #107c41 inset;
+    box-shadow: 0 3px 0 var(--acc) inset;
   }
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
@@ -896,6 +893,13 @@
   </div>
 </header>
 
+<nav class="gs-tabs-bar" aria-label="Hojas del libro">
+  <button class="sheet-tab active" data-tab="posiciones">📊 Tabla de Posiciones</button>
+  <button class="sheet-tab" data-tab="partidas">⚔️ Registro de Partidas &amp; Sorteo</button>
+  <button class="sheet-tab edit-only" data-tab="inscriptos">📋 Inscriptos y Reglas</button>
+  <button class="sheet-tab edit-only" data-tab="sync">💾 Datos y Respaldo</button>
+</nav>
+
 <main class="wrap">
   <section class="kpis">
     <div class="kpi">
@@ -1077,12 +1081,6 @@
   </div>
 </div>
 
-<nav class="gs-tabs-bar" aria-label="Hojas del libro">
-  <button class="sheet-tab active" data-tab="posiciones">📊 Tabla de Posiciones</button>
-  <button class="sheet-tab" data-tab="partidas">⚔️ Registro de Partidas &amp; Sorteo</button>
-  <button class="sheet-tab edit-only" data-tab="inscriptos">📋 Inscriptos y Reglas</button>
-  <button class="sheet-tab edit-only" data-tab="sync">💾 Datos y Respaldo</button>
-</nav>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
