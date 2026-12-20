@@ -548,7 +548,6 @@
   "name": "Liga Warhammer - Tabla de Puntuaciones",
   "rev": 10,
   "sheetId": "190ZRhGnK2Q5d3c078njpzYxgDUZRQpEqToIu3ek0z30",
-  "webhookUrl": "",
   "rules": {
     "win": 3,
     "draw": 1,
@@ -893,8 +892,7 @@
       <button class="btn" type="button" id="btnShowCurrentRound" style="background:#e5a93b;border-color:#e5a93b;color:#1e293b;font-weight:800">📸 Mostrar Ronda</button>
       <button class="btn ghost" type="button" id="btnLock">🔒 Editor</button>
       <span class="chip" id="syncBadge"><i></i><span id="syncText">Sincronización local</span></span>
-      <button class="btn ghost edit-only" type="button" id="btnPull">↓ Traer de Google Sheet</button>
-      <button class="btn acc edit-only" type="button" id="btnPush">↑ Enviar a Google Sheet</button>
+      <button class="btn ghost" type="button" id="btnPull">↻ Recargar</button>
       <a class="btn ghost edit-only" href="https://docs.google.com/spreadsheets/d/190ZRhGnK2Q5d3c078njpzYxgDUZRQpEqToIu3ek0z30/edit" target="_blank" rel="noopener">Abrir Sheet ↗</a>
     </div>
   </div>
@@ -1050,116 +1048,11 @@
   <section class="tab-panel edit-only" id="panel-sync">
     <div class="sheet-card">
       <div class="sheet-header">
-        <h2>Sincronización Bidireccional con Google Sheets</h2>
+        <h2>Datos y Respaldo</h2>
       </div>
       <div class="sheet-body">
-        <p style="margin-top:0">Este archivo HTML está sincronizado en estructura con tu hoja <strong>Liga Warhammer - Tabla de Puntuaciones</strong>. Para sincronizar cambios en tiempo real desde cualquier dispositivo sin servidores externos, pegá la URL de tu <strong>Apps Script Web App</strong>:</p>
-        
-        <div class="row" style="margin-bottom:16px">
-          <input class="cell-input" id="webhookInput" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1;min-width:280px">
-          <button class="btn pri" type="button" id="saveWebhookBtn">Guardar URL</button>
-          <button class="btn acc" type="button" id="testPullBtn">Probar Lectura (GET)</button>
-          <button class="btn" type="button" id="testPushBtn">Enviar Datos (POST)</button>
-        </div>
+        <p style="margin-top:0">Los datos se guardan automáticamente en la base de datos (Supabase) cada vez que editás. Podés exportar una copia de respaldo.</p>
         <p class="mute" id="syncMsg"></p>
-
-        <div class="sync-box">
-          <div class="row" style="justify-content:space-between;margin-bottom:8px">
-            <strong>Código Google Apps Script (copiar y pegar en Extensiones → Apps Script de tu Google Sheet):</strong>
-            <button class="btn" type="button" id="copyScriptBtn">Copiar Código</button>
-          </div>
-          <pre class="code-block" id="appsScriptCode">function doGet(e) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sIns = ss.getSheetByName('Inscriptos y Reglas');
-  const sPar = ss.getSheetByName('Registro de Partidas');
-
-  const insData = sIns.getRange('A6:G30').getValues();
-  const players = [];
-  insData.forEach((r, idx) => {
-    if (r[1]) {
-      players.push({
-        id: 'p' + String(r[0] || (idx + 1)).padStart(2, '0'),
-        name: String(r[1]).trim(),
-        faction: String(r[2] || '').trim(),
-        paid: String(r[3] || 'Pendiente').trim(),
-        list: String(r[4] || 'Pendiente').trim(),
-        paint: Number(r[5]) || 0,
-        notes: String(r[6] || '').trim(),
-        active: true
-      });
-    }
-  });
-
-  const parData = sPar.getRange('A5:N100').getValues();
-  const roundsMap = {};
-  parData.forEach(r => {
-    if (!r[0] || !r[1]) return;
-    const rNum = Number(r[1]);
-    if (!roundsMap[rNum]) roundsMap[rNum] = { id: 'r' + rNum, num: rNum, date: '', bye: null, matches: [] };
-    const pA = players.find(p => p.name === String(r[4]).trim());
-    const pB = players.find(p => p.name === String(r[8]).trim());
-    roundsMap[rNum].matches.push({
-      code: String(r[0]),
-      table: String(r[2] || ''),
-      mission: String(r[3] || ''),
-      a: pA ? pA.id : '',
-      b: pB ? pB.id : '',
-      sa: r[5] === '' ? null : Number(r[5]),
-      sb: r[9] === '' ? null : Number(r[9]),
-      status: String(r[12] || 'Programada'),
-      notes: String(r[13] || '')
-    });
-  });
-
-  return ContentService.createTextOutput(JSON.stringify({
-    ok: true,
-    players: players,
-    rounds: Object.values(roundsMap)
-  })).setMimeType(ContentService.MimeType.JSON);
-}
-
-function doPost(e) {
-  const payload = JSON.parse(e.postData.contents);
-  // Clave de editor: la misma que usás en la página. Cambiala por la tuya.
-  const EDIT_TOKEN = 'PEGA_ACA_TU_CLAVE';
-  if (payload.token !== EDIT_TOKEN) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'unauthorized' }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sIns = ss.getSheetByName('Inscriptos y Reglas');
-  const sPar = ss.getSheetByName('Registro de Partidas');
-
-  sIns.getRange('A6:G30').clearContent();
-  if (payload.players) {
-    payload.players.forEach((p, i) => {
-      const row = 6 + i;
-      sIns.getRange(row, 1, 1, 7).setValues([[i + 1, p.name, p.faction, p.paid, p.list, p.paint, p.notes]]);
-    });
-  }
-
-  sPar.getRange('A5:F100').clearContent();
-  sPar.getRange('I5:J100').clearContent();
-  sPar.getRange('M5:N100').clearContent();
-  if (payload.rounds) {
-    let row = 5;
-    const pMap = {};
-    (payload.players || []).forEach(p => pMap[p.id] = p.name);
-    payload.rounds.forEach(r => {
-      (r.matches || []).forEach(m => {
-        sPar.getRange(row, 1, 1, 6).setValues([[m.code, r.num, m.table, m.mission, pMap[m.a] || '', m.sa ?? '']]);
-        sPar.getRange(row, 9, 1, 2).setValues([[pMap[m.b] || '', m.sb ?? '']]);
-        sPar.getRange(row, 13, 1, 2).setValues([[m.status, m.notes || '']]);
-        row++;
-      });
-    });
-  }
-
-  return ContentService.createTextOutput(JSON.stringify({ ok: true }))
-    .setMimeType(ContentService.MimeType.JSON);
-}</pre>
-        </div>
-
         <div class="sync-box">
           <strong>Respaldo / Exportación JSON Manual</strong>
           <textarea id="ioArea" style="width:100%;height:100px;margin:8px 0;font-family:monospace;font-size:12px"></textarea>
@@ -1193,9 +1086,9 @@ function doPost(e) {
   <button class="sheet-tab edit-only" data-tab="sync">🔄 Sincronizar Google Sheet</button>
 </nav>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (async () => {
-  const LS_KEY = 'warhammer-liga-sheet-sync-v3';
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const uid = () => 'id_' + Math.random().toString(36).slice(2, 9);
@@ -1209,33 +1102,13 @@ function doPost(e) {
     return a;
   };
 
-  // ---- Control de acceso: solo el editor (con clave) puede modificar ----
-  const EDIT_HASH = '9244639b491d95d11a0a90f080d3afd98adc38286cbb1cb454b1cc9197161d35';
-  const TOKEN_KEY = 'warhammer-liga-edit-token';
-  const sha256 = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
-  let editToken = localStorage.getItem(TOKEN_KEY) || '';
+  // ---- Base de datos (Supabase). La lectura es pública; solo el editor puede escribir (RLS). ----
+  const SUPA_URL = 'https://xrprwcaojfzmrkpvbxyd.supabase.co';
+  const SUPA_KEY = 'sb_publishable_uZyZ5tZ23c8buu_owhiKZA_2KTpcV1f';
+  const db = window.supabase ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
+
   let isEditor = false;
-  async function checkToken(t) { return !!t && await sha256(t) === EDIT_HASH; }
-  function applyMode() {
-    document.body.classList.toggle('viewer', !isEditor);
-    $('btnLock').textContent = isEditor ? '🔓 Salir de edición' : '🔒 Editor';
-    if (!isEditor) {
-      const active = document.querySelector('.sheet-tab.active');
-      if (active && active.classList.contains('edit-only')) switchTab('posiciones');
-    }
-  }
-
-  let S = JSON.parse($('state').textContent);
-  if (await checkToken(editToken)) {
-    isEditor = true;
-    try {
-      const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
-      if (saved && saved.rev > S.rev) S = saved;
-    } catch (e) {}
-  } else {
-    editToken = '';
-  }
-
+  let S = JSON.parse($('state').textContent); // copia de respaldo si no hay conexión
   let present = new Set(S.present || S.players.filter(p => p.active !== false).map(p => p.id));
   let draft = null;
 
@@ -1247,66 +1120,46 @@ function doPost(e) {
     $('syncText').textContent = msg;
   }
 
-  function saveLocal(autoPush = true) {
+  function applyMode() {
+    document.body.classList.toggle('viewer', !isEditor);
+    $('btnLock').textContent = isEditor ? '🔓 Salir de edición' : '🔒 Editor';
+    if (!isEditor) {
+      const active = document.querySelector('.sheet-tab.active');
+      if (active && active.classList.contains('edit-only')) switchTab('posiciones');
+    }
+  }
+
+  async function loadRemote() {
+    if (!db) { setSyncStatus('off', 'Sin conexión a la base'); return false; }
+    const { data, error } = await db.from('league_state').select('rev,data').eq('id', 1).maybeSingle();
+    if (error || !data) { setSyncStatus('off', 'No se pudo leer la base'); return false; }
+    S = data.data; S.rev = data.rev;
+    present = new Set(S.present || S.players.filter(p => p.active !== false).map(p => p.id));
+    setSyncStatus('ok', 'Datos al día · ' + new Date().toLocaleTimeString());
+    return true;
+  }
+
+  // Guardado con control de versión: si otra pestaña guardó antes, se rechaza y se recarga.
+  let saveChain = Promise.resolve();
+  function saveLocal() {
     if (!isEditor) return;
     S.present = [...present];
-    S.rev = (S.rev || 0) + 1;
-    try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {}
-    if (S.webhookUrl && autoPush) {
-      pushToGoogleSheet(true);
-    } else {
-      setSyncStatus(S.webhookUrl ? 'ok' : '', S.webhookUrl ? 'Guardado · Listo para sincronizar' : 'Guardado localmente');
-    }
-  }
-
-  async function pullFromGoogleSheet(silent = false) {
-    if (!S.webhookUrl) {
-      if (silent) return;
-      switchTab('sync');
-      $('syncMsg').textContent = 'Configurá primero la URL del Apps Script Web App para traer datos en vivo.';
-      return;
-    }
-    setSyncStatus('', 'Leyendo Google Sheet...');
-    try {
-      const res = await fetch(S.webhookUrl);
-      const data = await res.json();
-      if (!data.ok) throw new Error('Respuesta inválida');
-      if (Array.isArray(data.players) && data.players.length) S.players = data.players;
-      if (Array.isArray(data.rounds)) S.rounds = data.rounds;
-      present = new Set(S.players.filter(p => p.active !== false).map(p => p.id));
-      if (isEditor) saveLocal(false);
-      renderAll();
-      setSyncStatus('ok', 'Sincronizado desde Google Sheet');
-      $('syncMsg').textContent = 'Última lectura exitosa: ' + new Date().toLocaleTimeString();
-    } catch (err) {
-      setSyncStatus('off', 'Error al leer Sheet');
-      $('syncMsg').textContent = 'No se pudo conectar con la URL: ' + err.message;
-    }
-  }
-
-  async function pushToGoogleSheet(silent = false) {
-    if (!isEditor) return;
-    if (!S.webhookUrl) {
-      if (!silent) {
-        switchTab('sync');
-        $('syncMsg').textContent = 'Pegá la URL del Apps Script Web App para enviar los datos a tu Google Sheet.';
+    const prev = S.rev || 0;
+    S.rev = prev + 1;
+    const snapshot = JSON.parse(JSON.stringify(S));
+    setSyncStatus('', 'Guardando...');
+    saveChain = saveChain.then(async () => {
+      const { data, error } = await db.from('league_state')
+        .update({ rev: snapshot.rev, data: snapshot, updated_at: new Date().toISOString() })
+        .eq('id', 1).eq('rev', prev).select('rev');
+      if (error) { setSyncStatus('off', 'Error al guardar'); alert('No se pudo guardar: ' + error.message); return; }
+      if (!data || !data.length) {
+        alert('Otra pestaña o dispositivo guardó cambios antes. Se recargan los datos; repetí tu último cambio.');
+        await loadRemote(); renderAll();
+        return;
       }
-      return;
-    }
-    setSyncStatus('', 'Enviando a Google Sheet...');
-    try {
-      await fetch(S.webhookUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...S, token: editToken })
-      });
-      setSyncStatus('ok', 'Sincronizado con Google Sheet');
-      $('syncMsg').textContent = 'Datos enviados a Google Sheets: ' + new Date().toLocaleTimeString();
-    } catch (err) {
-      setSyncStatus('off', 'Error al enviar');
-      $('syncMsg').textContent = 'Error al enviar datos: ' + err.message;
-    }
+      setSyncStatus('ok', 'Guardado · ' + new Date().toLocaleTimeString());
+    });
   }
 
   function computeStandings() {
@@ -1636,7 +1489,6 @@ function doPost(e) {
     $('ruleDraw').value = S.rules?.draw ?? 1;
     $('ruleLoss').value = S.rules?.loss ?? 0;
     $('rulePaint').value = S.rules?.maxPaint ?? 10;
-    $('webhookInput').value = S.webhookUrl || '';
   }
 
   function renderAll() {
@@ -1838,23 +1690,7 @@ function doPost(e) {
     renderAll();
   };
 
-  $('btnPull').onclick = () => pullFromGoogleSheet();
-  $('btnPush').onclick = () => pushToGoogleSheet(false);
-  $('testPullBtn').onclick = () => pullFromGoogleSheet();
-  $('testPushBtn').onclick = () => pushToGoogleSheet(false);
-
-  $('saveWebhookBtn').onclick = () => {
-    S.webhookUrl = $('webhookInput').value.trim();
-    saveLocal(false);
-    $('syncMsg').textContent = S.webhookUrl ? 'URL guardada correctamente.' : 'URL eliminada.';
-  };
-
-  $('copyScriptBtn').onclick = async () => {
-    try {
-      await navigator.clipboard.writeText($('appsScriptCode').textContent);
-      $('syncMsg').textContent = 'Código Apps Script copiado al portapapeles.';
-    } catch (e) {}
-  };
+  $('btnPull').onclick = async () => { if (await loadRemote()) renderAll(); };
 
   $('exportJsonBtn').onclick = () => {
     $('ioArea').value = JSON.stringify(S, null, 2);
@@ -1865,7 +1701,8 @@ function doPost(e) {
       if (!Array.isArray(parsed.players)) throw new Error();
       S = parsed;
       present = new Set(S.present || S.players.filter(p => p.active !== false).map(p => p.id));
-      saveLocal(false);
+      S.rev = (S.rev || 0);
+      saveLocal();
       renderAll();
       $('syncMsg').textContent = 'JSON importado correctamente.';
     } catch (e) {
@@ -1948,27 +1785,56 @@ function doPost(e) {
     renderRoundShot();
   };
 
+  async function refreshEditor() {
+    isEditor = false;
+    if (!db) return;
+    const { data: sess } = await db.auth.getSession();
+    if (sess.session) {
+      const { data } = await db.from('editors').select('user_id').maybeSingle();
+      isEditor = !!data;
+    }
+  }
+
   $('btnLock').onclick = async () => {
     if (isEditor) {
-      isEditor = false; editToken = '';
-      localStorage.removeItem(TOKEN_KEY);
+      await db.auth.signOut();
+      isEditor = false;
       applyMode();
+      await loadRemote(); renderAll();
       return;
     }
-    const t = prompt('Clave de editor:');
-    if (!t) return;
-    if (await checkToken(t)) {
-      isEditor = true; editToken = t;
-      localStorage.setItem(TOKEN_KEY, t);
-      applyMode();
-    } else {
-      alert('Clave incorrecta.');
+    const email = prompt('Email de editor:');
+    if (!email) return;
+    const password = prompt('Contraseña:');
+    if (!password) return;
+    let { error } = await db.auth.signInWithPassword({ email: email.trim(), password });
+    if (error && /invalid login/i.test(error.message) && confirm('No pude iniciar sesión. ¿Crear una cuenta nueva con estos datos?')) {
+      const r = await db.auth.signUp({ email: email.trim(), password });
+      if (r.error) { alert('Error: ' + r.error.message); return; }
+      alert('Cuenta creada. Si te llega un mail de confirmación, confirmalo y volvé a iniciar sesión. Después avisale a Claude tu email para darte permiso de edición.');
+      return;
     }
+    if (error) { alert('Error: ' + error.message); return; }
+    await refreshEditor();
+    if (!isEditor) {
+      await db.auth.signOut();
+      alert('Iniciaste sesión, pero esta cuenta no tiene permiso de edición.');
+      return;
+    }
+    await loadRemote();
+    applyMode();
+    renderAll();
   };
 
+  await loadRemote();
+  await refreshEditor();
   applyMode();
   renderAll();
-  if (!isEditor && S.webhookUrl) pullFromGoogleSheet(true);
+  // Los visitantes ven los cambios sin recargar
+  setInterval(async () => {
+    if (isEditor || document.hidden) return;
+    if (await loadRemote()) renderAll();
+  }, 30000);
 })();
 </script>
 </body>
