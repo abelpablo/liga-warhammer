@@ -967,14 +967,14 @@
               <div class="row">
                 <button class="btn" type="button" id="allBtn">Todos</button>
                 <button class="btn" type="button" id="noneBtn">Ninguno</button>
-                <button class="btn pri" type="button" id="drawBtn">Sortear Cruces</button>
+                <button class="btn pri" type="button" id="drawBtn">🎲 Sortear Nueva Ronda</button>
               </div>
             </div>
             <ul class="plist" id="plist"></ul>
           </div>
           <div id="draftBox">
             <div style="padding:20px;border:1px dashed var(--line);border-radius:6px;text-align:center;color:var(--mute)">
-              Marcá los jugadores presentes y presioná <strong>Sortear Cruces</strong> para generar los enfrentamientos sin repetir rivales.
+              Marcá los jugadores presentes y presioná <strong>Sortear Nueva Ronda</strong> para generar los enfrentamientos sin repetir rivales.
             </div>
           </div>
         </div>
@@ -1311,7 +1311,7 @@
     const box = $('draftBox');
     if (!draft) {
       box.innerHTML = `<div style="padding:20px;border:1px dashed var(--line);border-radius:6px;text-align:center;color:var(--mute)">
-        Marcá los jugadores presentes y presioná <strong>Sortear Cruces</strong> para generar los enfrentamientos sin repetir rivales.
+        Marcá los jugadores presentes y presioná <strong>Sortear Nueva Ronda</strong> para generar los enfrentamientos sin repetir rivales.
       </div>`;
       return;
     }
@@ -1362,7 +1362,7 @@
     if (!S.rounds.length) {
       $('roundsContainer').innerHTML = `<div class="sheet-card">
         <div class="sheet-body" style="text-align:center;padding:28px;color:var(--mute)">
-          Todavía no hay rondas registradas. Marcá los jugadores presentes arriba y presioná <strong>Sortear Cruces</strong> para crear la Ronda 1.
+          Todavía no hay rondas registradas. Marcá los jugadores presentes arriba y presioná <strong>Sortear Nueva Ronda</strong> para crear la Ronda 1.
         </div>
       </div>`;
       return;
