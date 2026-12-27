@@ -534,10 +534,27 @@
   }
   /* ---- Modo visor / editor ---- */
   body.viewer .edit-only { display: none !important; }
-  body.viewer .cell-input, body.viewer .cell-select { pointer-events: none; background: transparent; border-color: transparent; appearance: none; -webkit-appearance: none; }
   body.viewer [data-saveround], body.viewer [data-addmatch], body.viewer [data-delround], body.viewer [data-delmatch-r] { display: none !important; }
-  body.viewer .mym .cell-input { pointer-events: auto; background: #fff; border: 1px solid var(--line); }
   .mym label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+  .mround { padding: 10px 14px; border-top: 1px solid var(--line); }
+  .mround:first-child { border-top: 0; }
+  .mround .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--mute); }
+  .mround .vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; margin-top: 4px; }
+  .mround .vs .p { font-weight: 600; line-height: 1.2; }
+  .mround .vs .p small { display: block; font-weight: 400; color: var(--mute); font-size: 12px; }
+  .mround .vs .p.r { text-align: right; }
+  .mround .vs .p.w { color: var(--ok-tx); }
+  .mround .vs .sc { font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 17px; white-space: nowrap; }
+  @media (max-width: 640px) {
+    .sheet-tab { padding: 0 11px; font-size: 12px; }
+    .gs-tabs-bar { padding: 6px 8px 0; }
+    .wrap { padding: 14px 12px 28px; }
+    .gs-topbar { padding: 12px 14px; }
+    .kpis { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .kpi { padding: 10px 8px; }
+    .kpi-lbl { font-size: 10px; }
+    .kpi-val { font-size: 22px; }
+  }
   .login-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.6); display: none; place-items: center; z-index: 200; padding: 16px; }
   .login-backdrop.open { display: grid; }
   .login-box { background: #fff; border-radius: 12px; padding: 24px; width: min(420px, 100%); box-shadow: 0 20px 50px rgba(0,0,0,.35); }
@@ -907,10 +924,10 @@
 </header>
 
 <nav class="gs-tabs-bar" aria-label="Hojas del libro">
-  <button class="sheet-tab active" data-tab="posiciones">📊 Tabla de Posiciones</button>
-  <button class="sheet-tab" data-tab="partidas">⚔️ Registro de Partidas &amp; Sorteo</button>
-  <button class="sheet-tab edit-only" data-tab="inscriptos">📋 Inscriptos y Reglas</button>
-  <button class="sheet-tab edit-only" data-tab="sync">💾 Datos y Respaldo</button>
+  <button class="sheet-tab active" data-tab="posiciones">📊 Posiciones</button>
+  <button class="sheet-tab" data-tab="partidas">⚔️ Partidas</button>
+  <button class="sheet-tab edit-only" data-tab="inscriptos">📋 Inscriptos</button>
+  <button class="sheet-tab edit-only" data-tab="sync">💾 Datos</button>
 </nav>
 
 <main class="wrap">
@@ -1402,6 +1419,29 @@
           Todavía no hay rondas registradas. Marcá los jugadores presentes arriba y presioná <strong>Sortear Nueva Ronda</strong> para crear la Ronda 1.
         </div>
       </div>`;
+      return;
+    }
+
+    if (!isEditor) {
+      $('roundsContainer').innerHTML = S.rounds.slice().reverse().map(r => {
+        const ri = S.rounds.indexOf(r);
+        const bye = r.bye ? getPlayer(r.bye) : null;
+        const rows = (r.matches || []).map(m => {
+          const done = m.sa != null && m.sb != null && (m.status === 'Finalizada' || m.status === 'Por confirmar');
+          const wa = m.status === 'Finalizada' && m.sa > m.sb, wb = m.status === 'Finalizada' && m.sb > m.sa;
+          const st = String(m.status || 'Programada');
+          return `<div class="mround">
+            <div class="top"><span>${esc(m.table || '')}${m.mission ? ' · ' + esc(m.mission) : ''}</span><span class="st ${st.replace(/ /g, '-')}">${esc(st)}</span></div>
+            <div class="vs">
+              <div class="p ${wa ? 'w' : ''}">${esc(playerName(m.a))}<small>${esc(getPlayer(m.a)?.faction || '')}</small></div>
+              <div class="sc">${done ? esc(m.sa) + ' - ' + esc(m.sb) : 'vs'}</div>
+              <div class="p r ${wb ? 'w' : ''}">${esc(playerName(m.b))}<small>${esc(getPlayer(m.b)?.faction || '')}</small></div>
+            </div></div>`;
+        }).join('');
+        return `<div class="sheet-card"><div class="sheet-header"><h2>Ronda ${esc(r.num)}${r.date ? ' · ' + esc(r.date) : ''}</h2>
+          <button class="btn" type="button" style="background:#e5a93b;border-color:#e5a93b;color:#1e293b;font-weight:700" data-showround="${ri}">📸 Mostrar</button></div>
+          <div class="sheet-body" style="padding:0">${rows}${bye ? `<div class="mround" style="color:var(--mute)">🛡️ Libre: <strong>${esc(bye.name)}</strong></div>` : ''}</div></div>`;
+      }).join('');
       return;
     }
 
