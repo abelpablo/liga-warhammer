@@ -1347,6 +1347,8 @@
           <span>Dif PV <span class="pill ${difCls}">${difStr}</span></span>
           <span>PV <b>${r.pvPlus}</b>/<b>${r.pvMinus}</b></span>
           <span>Pintura <b>${r.paint}</b></span>
+          <span>% Efect. <b>${r.eff.toFixed(1)}%</b></span>
+          <span>Sin cruzar <b>${r.active === false ? '-' : r.unplayed}</b></span>
         </div>
       </div>`;
     }).join('');
