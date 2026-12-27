@@ -555,6 +555,19 @@
     .kpi-lbl { font-size: 10px; }
     .kpi-val { font-size: 22px; }
   }
+  .stand-cards { display: none; }
+  .scard { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--line); }
+  .scard:first-child { border-top: 0; }
+  .scard .nm { font-weight: 700; line-height: 1.2; }
+  .scard .nm small { display: block; font-weight: 400; color: var(--mute); font-size: 12px; }
+  .scard .tp { text-align: right; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 22px; color: var(--pri); line-height: 1; }
+  .scard .tp small { display: block; font-family: 'Roboto', sans-serif; font-weight: 500; font-size: 10px; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; margin-top: 2px; }
+  .scard .stats { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--mute); padding-left: 2px; }
+  .scard .stats b { color: var(--ink); }
+  @media (max-width: 640px) {
+    .stand-table { display: none; }
+    .stand-cards { display: block; }
+  }
   .login-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.6); display: none; place-items: center; z-index: 200; padding: 16px; }
   .login-backdrop.open { display: grid; }
   .login-box { background: #fff; border-radius: 12px; padding: 24px; width: min(420px, 100%); box-shadow: 0 20px 50px rgba(0,0,0,.35); }
@@ -954,7 +967,7 @@
         <span style="font-size:12px;opacity:.9">Desempate: 1° Pts Totales · 2° Dif PV · 3° PV+ · 4° Pintura</span>
       </div>
       <div class="sheet-body" style="padding:0">
-        <div class="table-wrap" style="border:0;border-radius:0">
+        <div class="table-wrap stand-table" style="border:0;border-radius:0">
           <table class="gs-table">
             <thead>
               <tr>
@@ -978,6 +991,7 @@
             <tbody id="tbodyPosiciones"></tbody>
           </table>
         </div>
+        <div class="stand-cards" id="standCards"></div>
       </div>
     </div>
   </section>
@@ -1316,6 +1330,25 @@
         <td>${r.eff.toFixed(1)}%</td>
         <td>${r.active === false ? '-' : r.unplayed}</td>
       </tr>`;
+    }).join('');
+
+    $('standCards').innerHTML = rows.map((r, i) => {
+      const hasActivity = r.pj > 0 || r.totalPts > 0;
+      const posCls = hasActivity ? (i === 0 ? 'pos-1' : i === 1 ? 'pos-2' : i === 2 ? 'pos-3' : '') : '';
+      const difCls = r.difPv > 0 ? 'pos' : r.difPv < 0 ? 'neg' : 'neu';
+      const difStr = (r.difPv > 0 ? '+' : '') + r.difPv;
+      return `<div class="scard" style="${r.active === false ? 'opacity:.55' : ''}">
+        <span class="pos-badge ${posCls}">${i + 1}</span>
+        <div class="nm">${esc(r.name)}<small>${esc(r.faction || '-')}</small></div>
+        <div class="tp">${r.totalPts}<small>Pts</small></div>
+        <div class="stats">
+          <span>PJ <b>${r.pj}</b></span>
+          <span>V-E-D <b>${r.v}-${r.e}-${r.d}</b></span>
+          <span>Dif PV <span class="pill ${difCls}">${difStr}</span></span>
+          <span>PV <b>${r.pvPlus}</b>/<b>${r.pvMinus}</b></span>
+          <span>Pintura <b>${r.paint}</b></span>
+        </div>
+      </div>`;
     }).join('');
   }
 
