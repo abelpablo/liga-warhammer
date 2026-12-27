@@ -536,6 +536,19 @@
   body.viewer .edit-only { display: none !important; }
   body.viewer .cell-input, body.viewer .cell-select { pointer-events: none; background: transparent; border-color: transparent; appearance: none; -webkit-appearance: none; }
   body.viewer [data-saveround], body.viewer [data-addmatch], body.viewer [data-delround], body.viewer [data-delmatch-r] { display: none !important; }
+  body.viewer .mym .cell-input { pointer-events: auto; background: #fff; border: 1px solid var(--line); }
+  .mym label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+  .login-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.6); display: none; place-items: center; z-index: 200; padding: 16px; }
+  .login-backdrop.open { display: grid; }
+  .login-box { background: #fff; border-radius: 12px; padding: 24px; width: min(420px, 100%); box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+  .login-box h2 { margin: 0 0 6px; font-size: 20px; }
+  .btn.google { width: 100%; justify-content: center; min-height: 44px; font-size: 15px; background: #fff; }
+  .mym { border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin-bottom: 12px; background: #fff; }
+  .mym .st { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+  .st.Programada { background: var(--tint); color: var(--pri); }
+  .st.Por-confirmar { background: var(--warn-bg); color: var(--warn-tx); }
+  .st.Disputada { background: var(--bad-bg); color: var(--bad-tx); }
+  .st.Finalizada { background: var(--ok-bg); color: var(--ok-tx); }
 </style>
 </head>
 <body>
@@ -981,11 +994,14 @@
       </div>
     </div>
 
+    <div id="myPanel"></div>
+
     <div id="roundsContainer"></div>
   </section>
 
   <!-- PESTAÑA 3: INSCRIPTOS Y REGLAS -->
   <section class="tab-panel edit-only" id="panel-inscriptos">
+    <div id="claimsCard"></div>
     <div class="sheet-card">
       <div class="sheet-header">
         <h2 id="inscriptosHeader">Padrón de Inscriptos (17 Jugadores)</h2>
@@ -1068,6 +1084,24 @@
   </section>
 </main>
 
+<div class="login-backdrop" id="loginModal" role="dialog" aria-modal="true">
+  <div class="login-box">
+    <h2>Ingresar</h2>
+    <p class="mute" style="margin:0 0 14px">Entrá con tu cuenta de Google para cargar los resultados de tus partidas.</p>
+    <button class="btn google" type="button" id="googleBtn">Continuar con Google</button>
+    <details style="margin-top:16px">
+      <summary class="mute" style="cursor:pointer">Acceso del organizador (email y contraseña)</summary>
+      <div style="display:grid;gap:8px;margin-top:10px">
+        <input class="cell-input" id="loginEmail" type="email" placeholder="Email" autocomplete="username">
+        <input class="cell-input" id="loginPass" type="password" placeholder="Contraseña" autocomplete="current-password">
+        <button class="btn pri" type="button" id="passLoginBtn">Entrar</button>
+      </div>
+    </details>
+    <p class="mute" id="loginMsg" style="margin:10px 0 0;color:var(--bad-tx)"></p>
+    <div style="text-align:right;margin-top:10px"><button class="btn" type="button" id="loginCloseBtn">Cancelar</button></div>
+  </div>
+</div>
+
 <div class="shot-backdrop" id="shotModal" role="dialog" aria-modal="true">
   <div class="shot-wrap">
     <div class="shot-toolbar">
@@ -1104,6 +1138,7 @@
   const db = window.supabase ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
 
   let isEditor = false;
+  let me = { user: null, claim: null };
   let S = JSON.parse($('state').textContent); // copia de respaldo si no hay conexión
   let present = new Set(S.present || S.players.filter(p => p.active !== false).map(p => p.id));
   let draft = null;
@@ -1118,7 +1153,8 @@
 
   function applyMode() {
     document.body.classList.toggle('viewer', !isEditor);
-    $('btnLock').textContent = isEditor ? '🔓 Salir de edición' : '🔒 Editor';
+    const myName = me.claim?.approved ? getPlayer(me.claim.player_id)?.name : '';
+    $('btnLock').textContent = isEditor ? '🔓 Salir (editor)' : me.user ? '👤 ' + (myName || 'Mi cuenta') + ' · Salir' : '🔑 Ingresar';
     if (!isEditor) {
       const active = document.querySelector('.sheet-tab.active');
       if (active && active.classList.contains('edit-only')) switchTab('posiciones');
@@ -1127,7 +1163,8 @@
 
   async function loadRemote() {
     if (!db) { setSyncStatus('off', 'Sin conexión a la base'); return false; }
-    const { data, error } = await db.from('league_state').select('rev,data').eq('id', 1).maybeSingle();
+    const q = isEditor ? db.from('league_state').select('rev,data').eq('id', 1) : db.from('league_public').select('rev,data');
+    const { data, error } = await q.maybeSingle();
     if (error || !data) { setSyncStatus('off', 'No se pudo leer la base'); return false; }
     S = data.data; S.rev = data.rev;
     present = new Set(S.present || S.players.filter(p => p.active !== false).map(p => p.id));
@@ -1436,6 +1473,8 @@
                     <td>
                       <select class="cell-select" data-r="${ri}" data-m="${mi}" data-f="status">
                         <option value="Programada" ${m.status === 'Programada' ? 'selected' : ''}>Programada</option>
+                        <option value="Por confirmar" ${m.status === 'Por confirmar' ? 'selected' : ''}>Por confirmar</option>
+                        <option value="Disputada" ${m.status === 'Disputada' ? 'selected' : ''}>Disputada</option>
                         <option value="Finalizada" ${m.status === 'Finalizada' ? 'selected' : ''}>Finalizada</option>
                       </select>
                     </td>
@@ -1492,6 +1531,8 @@
     renderPartidas();
     renderDraft();
     renderInscriptos();
+    renderMyPanel();
+    renderClaims();
   }
 
   function switchTab(tabName) {
@@ -1781,52 +1822,173 @@
     renderRoundShot();
   };
 
-  async function refreshEditor() {
-    isEditor = false;
+  async function refreshSession() {
+    isEditor = false; me = { user: null, claim: null };
     if (!db) return;
     const { data: sess } = await db.auth.getSession();
-    if (sess.session) {
-      const { data } = await db.from('editors').select('user_id').maybeSingle();
-      isEditor = !!data;
+    me.user = sess.session?.user || null;
+    if (me.user) {
+      const { data: ed } = await db.from('editors').select('user_id').maybeSingle();
+      isEditor = !!ed;
+      const { data: c } = await db.rpc('my_claim');
+      me.claim = (c && c[0]) || null;
     }
   }
 
+  const ERR = {
+    not_linked: 'Tu cuenta todavía no está vinculada a un jugador.',
+    not_your_match: 'Esa partida no es tuya.',
+    already_final: 'Esa partida ya está finalizada.',
+    confirm_or_dispute: 'Tu rival ya cargó un resultado: confirmalo o disputalo.',
+    cannot_confirm: 'No podés confirmar este resultado.',
+    cannot_dispute: 'No podés disputar este resultado.',
+    invalid_score: 'Puntajes inválidos.',
+    player_taken: 'Ese jugador ya está vinculado a otra cuenta.',
+    already_linked: 'Tu cuenta ya está vinculada.',
+    match_not_found: 'No se encontró la partida (recargá la página).'
+  };
+  const errMsg = e => ERR[(e?.message || '').trim()] || (e?.message || 'Error');
+
+  async function rpc(name, args, okMsg) {
+    const { error } = await db.rpc(name, args);
+    if (error) { alert(errMsg(error)); return false; }
+    await refreshSession(); await loadRemote(); applyMode(); renderAll();
+    return true;
+  }
+
+  function myMatches() {
+    const pid = me.claim?.player_id;
+    const out = [];
+    S.rounds.forEach(r => (r.matches || []).forEach(m => { if (m.a === pid || m.b === pid) out.push({ r, m }); }));
+    return out.reverse();
+  }
+
+  function renderMyPanel() {
+    const el = $('myPanel');
+    if (isEditor) { el.innerHTML = ''; return; }
+    const card = (title, body) => `<div class="sheet-card"><div class="sheet-header"><h2>${title}</h2></div><div class="sheet-body">${body}</div></div>`;
+    if (!me.user) {
+      el.innerHTML = card('Mis partidas', `<p style="margin-top:0">Ingresá con tu cuenta de Google para cargar los resultados de tus partidas.</p><button class="btn pri" type="button" data-act="login">🔑 Ingresar</button>`);
+      return;
+    }
+    if (!me.claim) {
+      const opts = S.players.filter(p => p.active !== false).map(p => `<option value="${esc(p.id)}">${esc(p.name)} · ${esc(p.faction || '')}</option>`).join('');
+      el.innerHTML = card('Mis partidas', `<p style="margin-top:0">Elegí quién sos en la liga. El organizador va a aprobar la solicitud.</p>
+        <div class="row"><select class="cell-select" id="claimSel" style="min-width:240px"><option value="">-- Elegí tu nombre --</option>${opts}</select>
+        <button class="btn pri" type="button" data-act="claim">Solicitar vinculación</button></div>`);
+      return;
+    }
+    if (!me.claim.approved) {
+      el.innerHTML = card('Mis partidas', `<p style="margin:0">Pediste vincularte como <strong>${esc(playerName(me.claim.player_id))}</strong>. Esperando aprobación del organizador.</p>
+        <p class="mute" style="margin:8px 0 0">¿Te equivocaste? Elegí otro nombre y volvé a solicitar.</p>
+        <div class="row" style="margin-top:6px"><select class="cell-select" id="claimSel"><option value="">-- Elegí tu nombre --</option>${S.players.filter(p => p.active !== false).map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
+        <button class="btn" type="button" data-act="claim">Cambiar solicitud</button></div>`);
+      return;
+    }
+    const pid = me.claim.player_id;
+    const list = myMatches();
+    const items = list.map(({ r, m }) => {
+      const iAmA = m.a === pid;
+      const rival = playerName(iAmA ? m.b : m.a);
+      const my = iAmA ? m.sa : m.sb, rv = iAmA ? m.sb : m.sa;
+      const key = `${esc(r.id)}|${esc(m.code)}`;
+      const stClass = String(m.status).replace(/ /g, '-');
+      let body = '';
+      const form = `<div class="row" style="margin-top:8px">
+          <label>Mis PV <input type="number" min="0" class="cell-input num-input" data-my="${key}" value="${my ?? ''}"></label>
+          <label>PV de ${esc(rival)} <input type="number" min="0" class="cell-input num-input" data-rv="${key}" value="${rv ?? ''}"></label>
+          <button class="btn pri" type="button" data-act="report" data-key="${key}">Enviar resultado</button></div>`;
+      if (m.status === 'Finalizada') body = `<p style="margin:8px 0 0">Resultado final: <strong>${my} - ${rv}</strong></p>`;
+      else if (m.status === 'Por confirmar' && m.reportedBy === pid) body = `<p style="margin:8px 0 0">Cargaste <strong>${my} - ${rv}</strong>. Esperando que ${esc(rival)} lo confirme.</p>${form}`;
+      else if (m.status === 'Por confirmar') body = `<p style="margin:8px 0 0">${esc(rival)} cargó <strong>${my} - ${rv}</strong> (vos - ${esc(rival)}).</p>
+          <div class="row" style="margin-top:8px"><button class="btn pri" type="button" data-act="confirm" data-key="${key}">✔ Confirmar</button>
+          <button class="btn" type="button" data-act="dispute" data-key="${key}">✖ No estoy de acuerdo</button></div>`;
+      else if (m.status === 'Disputada') body = `<p style="margin:8px 0 0;color:var(--bad-tx)">Resultado en disputa${m.disputeNote ? ': ' + esc(m.disputeNote) : ''}. Lo resuelve el organizador, o pueden volver a cargarlo.</p>${form}`;
+      else body = form;
+      return `<div class="mym"><div class="row" style="justify-content:space-between"><strong>Ronda ${esc(r.num)} · ${esc(m.table || '')} · vs ${esc(rival)}</strong><span class="st ${stClass}">${esc(m.status)}</span></div>${body}</div>`;
+    }).join('') || '<p class="mute" style="margin:0">Todavía no tenés partidas asignadas.</p>';
+    el.innerHTML = card('Mis partidas — ' + esc(playerName(pid)), items);
+  }
+
+  $('myPanel').addEventListener('click', async e => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'login') return openLogin();
+    if (act === 'claim') {
+      const v = $('claimSel').value;
+      if (!v) return alert('Elegí tu nombre primero.');
+      return rpc('claim_player', { p_player: v });
+    }
+    const [round, code] = (b.dataset.key || '').split('|');
+    if (act === 'report') {
+      const my = document.querySelector(`[data-my="${CSS.escape(b.dataset.key)}"]`).value;
+      const rv = document.querySelector(`[data-rv="${CSS.escape(b.dataset.key)}"]`).value;
+      if (my === '' || rv === '') return alert('Cargá los puntos de los dos jugadores.');
+      if (confirm(`¿Enviar resultado ${my} - ${rv} (vos - rival)?`)) rpc('report_result', { p_round: round, p_code: code, p_my: Number(my), p_rival: Number(rv) });
+    }
+    if (act === 'confirm') { if (confirm('¿Confirmás este resultado?')) rpc('confirm_result', { p_round: round, p_code: code }); }
+    if (act === 'dispute') {
+      const note = prompt('¿Qué no coincide? (opcional)');
+      if (note === null) return;
+      rpc('dispute_result', { p_round: round, p_code: code, p_note: note });
+    }
+  });
+
+  // ---- Panel del organizador: solicitudes de vinculación ----
+  async function renderClaims() {
+    const el = $('claimsCard');
+    if (!isEditor) { el.innerHTML = ''; return; }
+    const { data, error } = await db.rpc('list_claims');
+    if (error) { el.innerHTML = ''; return; }
+    const disputed = [];
+    S.rounds.forEach(r => (r.matches || []).forEach(m => { if (m.status === 'Disputada' || m.status === 'Por confirmar') disputed.push({ r, m }); }));
+    const rows = (data || []).map(c => `<tr>
+      <td>${esc(c.email)}</td><td class="bold">${esc(playerName(c.player_id))}</td>
+      <td>${c.approved ? '✔ Aprobado' : '⏳ Pendiente'}</td>
+      <td>${c.approved ? '' : `<button class="btn pri" type="button" data-claim="${esc(c.user_id)}" data-do="approve">Aprobar</button> `}
+      <button class="btn" type="button" data-claim="${esc(c.user_id)}" data-do="reject">${c.approved ? 'Desvincular' : 'Rechazar'}</button></td></tr>`).join('');
+    el.innerHTML = `<div class="sheet-card"><div class="sheet-header"><h2>Cuentas de jugadores</h2><span style="font-size:12px;opacity:.9">${(data || []).filter(c => !c.approved).length} pendientes · ${disputed.filter(x => x.m.status === 'Disputada').length} resultados en disputa</span></div>
+      <div class="sheet-body" style="padding:0"><div class="table-wrap" style="border:0;border-radius:0"><table class="gs-table">
+      <thead><tr><th class="left">Cuenta de Google</th><th class="left">Jugador</th><th>Estado</th><th></th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="4" style="text-align:center;color:var(--mute);padding:16px">Todavía nadie pidió vincularse.</td></tr>'}</tbody></table></div></div></div>`;
+  }
+  $('claimsCard').addEventListener('click', async e => {
+    const b = e.target.closest('[data-claim]');
+    if (!b) return;
+    if (b.dataset.do === 'reject' && !confirm('¿Seguro?')) return;
+    const { error } = await db.rpc('set_claim', { p_user: b.dataset.claim, p_action: b.dataset.do });
+    if (error) return alert(errMsg(error));
+    renderClaims();
+  });
+
+  // ---- Login ----
+  function openLogin() { $('loginMsg').textContent = ''; $('loginModal').classList.add('open'); }
+  $('loginCloseBtn').onclick = () => $('loginModal').classList.remove('open');
+  $('googleBtn').onclick = async () => {
+    const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+    if (error) $('loginMsg').textContent = error.message;
+  };
+  $('passLoginBtn').onclick = async () => {
+    const { error } = await db.auth.signInWithPassword({ email: $('loginEmail').value.trim(), password: $('loginPass').value });
+    if (error) { $('loginMsg').textContent = error.message; return; }
+    $('loginModal').classList.remove('open');
+    await refreshSession(); await loadRemote(); applyMode(); renderAll();
+  };
   $('btnLock').onclick = async () => {
-    if (isEditor) {
+    if (me.user) {
       await db.auth.signOut();
-      isEditor = false;
-      applyMode();
-      await loadRemote(); renderAll();
+      await refreshSession(); await loadRemote(); applyMode(); renderAll();
       return;
     }
-    const email = prompt('Email de editor:');
-    if (!email) return;
-    const password = prompt('Contraseña:');
-    if (!password) return;
-    let { error } = await db.auth.signInWithPassword({ email: email.trim(), password });
-    if (error && /invalid login/i.test(error.message) && confirm('No pude iniciar sesión. ¿Crear una cuenta nueva con estos datos?')) {
-      const r = await db.auth.signUp({ email: email.trim(), password });
-      if (r.error) { alert('Error: ' + r.error.message); return; }
-      alert('Cuenta creada. Si te llega un mail de confirmación, confirmalo y volvé a iniciar sesión. Después avisale a Claude tu email para darte permiso de edición.');
-      return;
-    }
-    if (error) { alert('Error: ' + error.message); return; }
-    await refreshEditor();
-    if (!isEditor) {
-      await db.auth.signOut();
-      alert('Iniciaste sesión, pero esta cuenta no tiene permiso de edición.');
-      return;
-    }
-    await loadRemote();
-    applyMode();
-    renderAll();
+    openLogin();
   };
 
+  await refreshSession();
   await loadRemote();
-  await refreshEditor();
   applyMode();
   renderAll();
-  // Los visitantes ven los cambios sin recargar
+  // Los visitantes y jugadores ven los cambios sin recargar
   setInterval(async () => {
     if (isEditor || document.hidden) return;
     if (await loadRemote()) renderAll();
